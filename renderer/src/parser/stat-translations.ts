@@ -275,6 +275,17 @@ export function _resolveTranslation (
     return (idx !== -1) ? stats[idx] : undefined
   }
 
+  if ((resolve as { strat: string }).strat === 'only-type') {
+    const tests = (resolve as unknown as { test: Array<Record<string, string> | null> }).test
+    let idx = tests.findIndex(entry =>
+      entry !== null &&
+      modType in entry &&
+      testItemCategory(itemCategory ?? null, entry[modType])
+    )
+    if (idx === -1) idx = tests.indexOf(null)
+    return (idx !== -1) ? stats[idx] : undefined
+  }
+
   const onTradeStats = stats.filter(stat => (modType in stat.trade.ids))
   if (onTradeStats.length === 1) return onTradeStats[0]
 

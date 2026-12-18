@@ -22,6 +22,7 @@ export const poe1Adapter: IGameAdapter = {
   ilvlAndQualityFilterGroup: 'misc_filters',
   areaLevelFilterGroup: 'map_filters',
   supportsSplitFilter: true,
+  supportsPoe1Influences: true,
   defaultTradeCurrency: 'chaos_divine',
   strikeThroughExalted: true,
   primaryCurrencyId: 'chaos',

@@ -1,4 +1,6 @@
 import { CLIENT_STRINGS as _$ } from '@/assets/data'
+import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import type { ParsedStat } from './stat-translations'
 import { ModifierType, ModifierMechanic } from './modifiers'
 
@@ -95,7 +97,7 @@ export function parseModInfoLine (line: string): ModifierInfo {
     rank = Number(match.groups!.rank) || undefined
   }
 
-  if (!mechanic && name) {
+  if (!mechanic && name && getGameAdapter(AppConfig().game).supportsPoe1Influences) {
     mechanic = mechanicFromModName(name)
   }
 

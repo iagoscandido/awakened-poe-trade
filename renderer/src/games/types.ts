@@ -24,6 +24,7 @@ export interface IGameAdapter {
   readonly ilvlAndQualityFilterGroup: string
   readonly areaLevelFilterGroup: string
   readonly supportsSplitFilter: boolean
+  readonly supportsPoe1Influences: boolean
   readonly defaultTradeCurrency: string
   readonly strikeThroughExalted: boolean
   readonly primaryCurrencyId: 'chaos' | 'exalted'

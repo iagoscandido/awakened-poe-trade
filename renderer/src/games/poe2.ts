@@ -24,6 +24,7 @@ export const poe2Adapter: IGameAdapter = {
   ilvlAndQualityFilterGroup: 'type_filters',
   areaLevelFilterGroup: 'misc_filters',
   supportsSplitFilter: false,
+  supportsPoe1Influences: false,
   defaultTradeCurrency: 'exalted_divine',
   strikeThroughExalted: false,
   primaryCurrencyId: 'exalted',

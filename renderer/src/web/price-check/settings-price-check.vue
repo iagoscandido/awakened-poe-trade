@@ -53,7 +53,12 @@
     <ui-checkbox class="mb-4"
       v-model="activateStockFilter">{{ t(':select_stock') }}</ui-checkbox>
     <ui-checkbox class="mb-4"
-      v-model="requestPricePrediction">{{ t(':show_prediction') }} <span class="bg-gray-700 px-1 rounded">www.poeprices.info</span></ui-checkbox>
+      :disabled="isPoe2"
+      :class="{ 'opacity-50': isPoe2 }"
+      v-model="requestPricePrediction">
+      {{ t(':show_prediction') }} <span class="bg-gray-700 px-1 rounded">www.poeprices.info</span>
+      <span v-if="isPoe2" class="ml-1.5 text-xs text-gray-400">({{ t('settings.coming_soon_poe2') }})</span>
+    </ui-checkbox>
     <ui-checkbox class="mb-4"
       v-model="showCursor">{{ t(':cursor_pos') }}</ui-checkbox>
     <div class="border-2 rounded border-gray-700 mb-4">
@@ -120,6 +125,7 @@ export default defineComponent({
 
     return {
       t,
+      isPoe2: computed(() => props.config.game === 'poe2'),
       leagueId: configModelValue(() => props.config, 'leagueId'),
       customLeagueId: computed<string>({
         get: () => !leagues.list.value.some(league => league.id === props.config.leagueId)

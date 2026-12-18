@@ -22,7 +22,7 @@ const props = defineProps(configProp())
 const hotkeys = computed(() => {
   const out: HotkeySchema[] = []
 
-  const isEnglish = props.config.language === 'en'
+  const isEnglish = props.config.language === 'en' || props.config.language === 'pt-BR'
   const widget = findWidget<ItemCheckWidget>('item-check', props.config)!
   out.push({
     translationKey: 'item.open_on_wiki',

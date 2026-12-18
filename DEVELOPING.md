@@ -49,3 +49,14 @@ npm run build
 # install without errors
 CSC_NAME="Certificate name in Keychain" npm run package
 ```
+
+# CI, Pull Requests & Releases
+
+- Never push directly to `master`. Open a Pull Request from a focused branch and merge using **Rebase and merge** (linear history).
+- Required PR checks (`.github/workflows/main.yml`):
+  - `renderer`: `npm run lint`, `npm run build`, `npm test` (Vitest) and `python3 -I map/_tools/links.py map`.
+  - `main-check`: `npm run build` in `main/`.
+- Releases are cut manually on demand:
+  1. Run **Actions > Release Please > Run workflow** (`.github/workflows/release-please.yml`) to open/update the release PR.
+  2. Merge the release PR into `master`.
+  3. Run **Actions > Release Please > Run workflow** once more (or let the release creation step complete) so `release-please` creates the draft GitHub Release and calls `.github/workflows/main.yml` via `workflow_call` to package Windows/Linux installers and attach them to the draft release.

@@ -123,8 +123,7 @@ export function translateStatWithRoll (
         : matchers.find(m => m.value == null && !m.negate)
     }
     if (!translation) {
-      translation = matchers.find(m => m.value == null)
-      if (!translation) throw new Error('never')
+      translation = matchers.find(m => m.value == null) ?? matchers[0]
     }
   }
 

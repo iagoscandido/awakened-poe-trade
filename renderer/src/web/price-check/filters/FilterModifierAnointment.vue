@@ -33,7 +33,8 @@ export default defineComponent({
       if (!props.filter.oils) return null
 
       const oils = props.filter.oils
-        .map(oilName => ITEM_BY_REF('ITEM', oilName)![0])
+        .map(oilName => ITEM_BY_REF('ITEM', oilName)?.[0])
+        .filter((item): item is NonNullable<typeof item> => item != null)
 
       let totalChaos: number | undefined = 0
       for (const oil of oils) {

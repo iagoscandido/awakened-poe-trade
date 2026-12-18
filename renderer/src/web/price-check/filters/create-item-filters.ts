@@ -152,7 +152,7 @@ export function createFilters (
     if (item.info.area?.blighted) {
       filters.searchExact = {
         baseType: item.info.name,
-        baseTypeTrade: t(opts, ITEM_BY_REF('ITEM', 'Map')![0]),
+        baseTypeTrade: t(opts, ITEM_BY_REF('ITEM', 'Map')?.[0] ?? item.info),
         discriminatorTrade: 'map',
         sub: {
           baseType: item.mapArea!.name,

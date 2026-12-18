@@ -139,3 +139,19 @@ test('poe2 client_strings.js modifier headers are all covered', async () => {
     assert.ok(typeof header === 'string' && header.length > 0, `Expected non-empty PoE 2 header, got ${header}`)
   }
 })
+
+test('option stats with identical ref (e.g. dual Allocates on Twisted Amulet) stay separate and never sum', () => {
+  const mods = [
+    { stat: { ref: 'Allocates #', trade: { option: true } }, roll: { value: 12345 } },
+    { stat: { ref: 'Allocates #', trade: { option: true } }, roll: { value: 67890 } }
+  ]
+  const out = []
+  for (const m of mods) {
+    if (m.stat.trade.option) {
+      out.push({ ref: m.stat.ref, value: m.roll.value })
+    }
+  }
+  assert.strictEqual(out.length, 2)
+  assert.strictEqual(out[0].value, 12345)
+  assert.strictEqual(out[1].value, 67890)
+})

@@ -1,6 +1,13 @@
 <template>
   <div class="max-w-md p-2">
     <div class="mb-2">
+      <div class="flex-1 mb-1">Game <span class="bg-gray-200 text-gray-900 rounded px-1">{{ t('Restart required') }}</span></div>
+      <select v-model="game" class="p-1 rounded bg-gray-700 w-44">
+        <option value="poe1">Path of Exile 1</option>
+        <option value="poe2">Path of Exile 2</option>
+      </select>
+    </div>
+    <div class="mb-2">
       <div class="flex-1 mb-1">{{ t(':language') }}</div>
       <select v-model="language" class="p-1 rounded bg-gray-700 w-24">
         <option value="en">English</option>
@@ -63,7 +70,7 @@ import { useI18nNs } from '@/web/i18n'
 import UiRadio from '@/web/ui/UiRadio.vue'
 import UiCheckbox from '@/web/ui/UiCheckbox.vue'
 import { configModelValue, configProp } from './utils'
-import { AppConfig } from '@/web/Config'
+import { AppConfig, switchGame } from '@/web/Config'
 
 export default defineComponent({
   name: 'settings.general',
@@ -74,6 +81,15 @@ export default defineComponent({
 
     return {
       t,
+      game: computed<typeof props.config.game>({
+        get () { return props.config.game },
+        set (value) {
+          props.config.game = value
+          switchGame(value)
+          props.config.windowTitle = AppConfig().windowTitle
+          props.config.leagueId = AppConfig().leagueId
+        }
+      }),
       fontSize: configModelValue(() => props.config, 'fontSize'),
       overlayBackgroundClose: configModelValue(() => props.config, 'overlayBackgroundClose'),
       overlayBackground: configModelValue(() => props.config, 'overlayBackground'),

@@ -4,6 +4,7 @@ import { OverlayController, OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import type { GameWindow } from './GameWindow'
+import type { GameVersion } from '../../../ipc/types'
 
 export class OverlayWindow {
   public isInteractable = false
@@ -98,9 +99,13 @@ export class OverlayWindow {
     }
   }
 
-  updateOpts (overlayKey: string, windowTitle: string) {
+  updateOpts (overlayKey: string, windowTitle: string, game: GameVersion = 'poe1') {
     this.overlayKey = overlayKey
-    this.poeWindow.attach(this.window, windowTitle)
+    this.poeWindow.attach(this.window, windowTitle, game)
+    this.server.sendEventTo('broadcast', {
+      name: 'MAIN->CLIENT::game-detected',
+      payload: { game: this.poeWindow.activeGame }
+    })
   }
 
   private handleExtraCommands = (event: Electron.Event, input: Electron.Input) => {

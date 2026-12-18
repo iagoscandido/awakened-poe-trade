@@ -1,7 +1,7 @@
 import { reactive as deepReactive, shallowRef, toRaw } from 'vue'
 import isDeepEqual from 'fast-deep-equal'
 import { Host } from '@/web/background/IPC'
-import { HostConfig, ShortcutAction } from '@ipc/types'
+import { GameVersion, HostConfig, ShortcutAction } from '@ipc/types'
 import type * as widget from './overlay/widgets'
 import type { StashSearchWidget } from './stash-search/widget'
 import type { ItemCheckWidget } from './item-check/widget'
@@ -51,10 +51,37 @@ export function pushHostConfig () {
   })
 }
 
+/**
+ * Switches the active Path of Exile game version, preserving per-game league
+ * selection and updating default window titles when not customized.
+ * @param game - Target game version (`'poe1'` or `'poe2'`).
+ */
+export function switchGame (game: GameVersion) {
+  const cfg = AppConfig()
+  if (cfg.game === game) return
+
+  cfg.gameLeagues[cfg.game] = cfg.leagueId
+  cfg.game = game
+  cfg.leagueId = cfg.gameLeagues[game]
+
+  if (game === 'poe2' && cfg.windowTitle === 'Path of Exile') {
+    cfg.windowTitle = 'Path of Exile 2'
+  } else if (game === 'poe1' && cfg.windowTitle === 'Path of Exile 2') {
+    cfg.windowTitle = 'Path of Exile'
+  }
+
+  pushHostConfig()
+}
+
 export async function initConfig () {
   Host.onEvent('MAIN->CLIENT::config-changed', (e) => {
     _lastSavedConfig = JSON.parse(e.contents) // should be a deep copy
     updateConfig(JSON.parse(e.contents))
+  })
+  Host.onEvent('MAIN->CLIENT::game-detected', (e) => {
+    if (_config.value && _config.value.game !== e.game) {
+      switchGame(e.game)
+    }
   })
 
   const contents = await Host.getConfig()
@@ -98,6 +125,8 @@ export function poeWebApi () {
 
 export interface Config {
   configVersion: number
+  game: GameVersion
+  gameLeagues: Record<GameVersion, string | undefined>
   leagueId?: string
   overlayKey: string
   overlayBackground: string
@@ -123,7 +152,12 @@ export interface Config {
 }
 
 export const defaultConfig = (): Config => ({
-  configVersion: 18,
+  configVersion: 19,
+  game: 'poe1',
+  gameLeagues: {
+    poe1: undefined,
+    poe2: undefined
+  },
   overlayKey: 'Shift + Space',
   overlayBackground: 'rgba(129, 139, 149, 0.15)',
   overlayBackgroundClose: true,
@@ -435,6 +469,16 @@ function upgradeConfig (_config: Config): Config {
 
     config.configVersion = 18
   }
+
+  if (config.configVersion < 19) {
+    config.game = 'poe1'
+    config.gameLeagues = {
+      poe1: config.leagueId,
+      poe2: undefined
+    }
+
+    config.configVersion = 19
+  }
   /* eslint-enable */
 
   return config as unknown as Config
@@ -558,6 +602,7 @@ function getConfigForHost (): HostConfig {
   }
 
   return {
+    game: config.game,
     shortcuts: actions,
     restoreClipboard: config.restoreClipboard,
     clientLog: config.clientLog,

@@ -1,4 +1,7 @@
+export type GameVersion = 'poe1' | 'poe2'
+
 export interface HostConfig {
+  game: GameVersion
   shortcuts: ShortcutAction[]
   restoreClipboard: boolean
   clientLog: string | null
@@ -72,11 +75,13 @@ export type IpcEvent =
   IpcGameLog |
   IpcClientIsActive |
   IpcLogEntry |
+  IpcClientLog |
   IpcHostConfig |
   IpcWidgetAction |
   IpcItemText |
   IpcOcrText |
   IpcConfigChanged |
+  IpcGameDetected |
   IpcUserAction
 
 export type IpcEventPayload<Name extends IpcEvent['name'], T extends IpcEvent = IpcEvent> =
@@ -131,8 +136,18 @@ type IpcConfigChanged =
     contents: string
   }>
 
+type IpcGameDetected =
+  Event<'MAIN->CLIENT::game-detected', {
+    game: GameVersion
+  }>
+
 type IpcLogEntry =
   Event<'MAIN->CLIENT::log-entry', {
+    message: string
+  }>
+
+type IpcClientLog =
+  Event<'CLIENT->MAIN::log-entry', {
     message: string
   }>
 

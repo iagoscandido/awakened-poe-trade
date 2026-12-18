@@ -4,16 +4,22 @@ import * as I18n from './web/i18n'
 import * as Data from './assets/data'
 import { initConfig, AppConfig } from './web/Config'
 import { Host } from './web/background/IPC'
+import { useLeagues } from './web/background/Leagues'
 
 ;(async function () {
   await initConfig()
   const i18nPlugin = await I18n.init(AppConfig().language)
-  await Data.init(AppConfig().language)
+  await Data.init(AppConfig().language, AppConfig().game)
   await Host.init()
 
   watch(() => AppConfig().language, async () => {
-    await Data.loadForLang(AppConfig().language)
+    await Data.loadForLang(AppConfig().language, AppConfig().game)
     await I18n.loadLang(AppConfig().language)
+  })
+
+  watch(() => AppConfig().game, async () => {
+    await Data.loadForLang(AppConfig().language, AppConfig().game)
+    await useLeagues().load()
   })
 
   createApp(App)

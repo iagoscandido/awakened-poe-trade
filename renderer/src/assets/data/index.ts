@@ -1,4 +1,6 @@
 import fnv1a from '@sindresorhus/fnv1a'
+import type { GameVersion } from '@ipc/types'
+import { getGameAdapter } from '@/games'
 import type { BaseType, DropEntry, Stat, StatOrGroup, StatMatcher, TranslationDict, Patrons } from './interfaces'
 
 export * from './interfaces'
@@ -189,35 +191,45 @@ export function stat (text: string) {
   return text
 }
 
-export async function init (lang: string) {
-  CLIENT_STRINGS_REF = (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/en/client_strings.js`)).default
+export async function init (lang: string, game: GameVersion = 'poe1') {
+  const adapter = getGameAdapter(game)
+  const refPath = adapter.resolveDataPath('en')
+  CLIENT_STRINGS_REF = (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/${refPath}/client_strings.js`)).default
   ITEM_DROP = await (await fetch(`${import.meta.env.BASE_URL}data/item-drop.json`)).json()
   APP_PATRONS = await (await fetch(`${import.meta.env.BASE_URL}data/patrons.json`)).json()
 
-  await loadForLang(lang)
+  await loadForLang(lang, game)
 
-  for (const text of DELAYED_STAT_VALIDATION) {
-    const statOrGroup = STAT_BY_REF_V2(text)
-    if (!statOrGroup) {
-      throw new Error(`Cannot find stat: ${text}`)
-    }
-    if (
-      'stats' in statOrGroup &&
-      // other languages are allowed to have unrelated stats grouped with our `ref`
-      lang === 'en' &&
-      statOrGroup.stats.some(stat => stat.ref !== text)
-    ) {
-      // TODO implement `StatCheck` if this causes error later.
-      // This check cannot be delegated to ndjson creation time because only
-      // a subset of groups need to adhere to it (that are seen in `stat()`).
-      throw new Error(`Some stats have different ref text: ${text}`)
+  if (adapter.shouldValidateDelayedStats) {
+    for (const text of DELAYED_STAT_VALIDATION) {
+      const statOrGroup = STAT_BY_REF_V2(text)
+      if (!statOrGroup) {
+        throw new Error(`Cannot find stat: ${text}`)
+      }
+      if (
+        'stats' in statOrGroup &&
+        // other languages are allowed to have unrelated stats grouped with our `ref`
+        lang === 'en' &&
+        statOrGroup.stats.some(stat => stat.ref !== text)
+      ) {
+        // TODO implement `StatCheck` if this causes error later.
+        // This check cannot be delegated to ndjson creation time because only
+        // a subset of groups need to adhere to it (that are seen in `stat()`).
+        throw new Error(`Some stats have different ref text: ${text}`)
+      }
     }
   }
   DELAYED_STAT_VALIDATION.clear()
 }
 
-export async function loadForLang (lang: string) {
-  CLIENT_STRINGS = (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/${lang}/client_strings.js`)).default
-  await loadItems(lang)
-  await loadStats(lang)
+export async function loadForLang (lang: string, game: GameVersion = 'poe1') {
+  const adapter = getGameAdapter(game)
+  const dataPath = adapter.resolveDataPath(lang)
+  const loadedStrings = (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/${dataPath}/client_strings.js`)).default
+  const fallbackStrings = (dataPath === 'en')
+    ? loadedStrings
+    : (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/en/client_strings.js`)).default
+  CLIENT_STRINGS = adapter.normalizeClientStrings(loadedStrings, fallbackStrings)
+  await loadItems(dataPath)
+  await loadStats(dataPath)
 }

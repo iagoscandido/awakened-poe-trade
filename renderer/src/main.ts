@@ -8,9 +8,11 @@ import { useLeagues } from './web/background/Leagues'
 
 ;(async function () {
   await initConfig()
-  const i18nPlugin = await I18n.init(AppConfig().language)
-  await Data.init(AppConfig().language, AppConfig().game)
-  await Host.init()
+  const [i18nPlugin] = await Promise.all([
+    I18n.init(AppConfig().language),
+    Data.init(AppConfig().language, AppConfig().game),
+    Host.init()
+  ])
 
   watch(() => AppConfig().language, async () => {
     await Data.loadForLang(AppConfig().language, AppConfig().game)

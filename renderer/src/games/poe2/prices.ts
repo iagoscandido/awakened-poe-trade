@@ -37,10 +37,14 @@ export async function loadPoe2NinjaPrices (
   })
   if (currResp.ok) {
     const data = await currResp.json() as {
+      core?: { items?: Array<{ id: string, name: string }> }
       items?: Array<{ id: string, name: string }>
       lines?: Array<{ id: string, primaryValue?: number, sparkline?: { data?: Array<number | null> } }>
     }
-    const nameById = new Map((data.items ?? []).map(i => [i.id, i.name]))
+    const nameById = new Map([
+      ...(data.core?.items ?? []),
+      ...(data.items ?? [])
+    ].map(i => [i.id, i.name]))
     const normalized = (data.lines ?? [])
       .map(line => {
         const name = nameById.get(line.id) ?? line.id

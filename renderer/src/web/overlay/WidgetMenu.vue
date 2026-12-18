@@ -26,7 +26,7 @@
             <button
               type="button"
               :disabled="widget.isDisabledForGame"
-              :title="widget.isDisabledForGame ? 'Em breve no PoE 2' : (widget.title ?? '')"
+              :title="widget.isDisabledForGame ? t(':coming_soon_poe2') : (widget.title ?? '')"
               @click="!widget.isDisabledForGame && toggle(widget)"
               class="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs leading-none whitespace-nowrap border transition-colors"
               :class="widget.isDisabledForGame
@@ -46,7 +46,7 @@
             <template #target>
               <button
                 type="button"
-                title="Adicionar widget"
+                :title="t(':add_tooltip')"
                 class="w-7 h-7 flex items-center justify-center rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white text-xs transition-colors"
               ><i class="fas fa-plus" /></button>
             </template>
@@ -65,7 +65,7 @@
                   @click="!isSpecDisabled(spec.type) && createOfType(spec.type)"
                 >
                   <span>{{ t(spec.trNameKey ?? spec.type) }}</span>
-                  <span v-if="isSpecDisabled(spec.type)" class="text-xs text-gray-500">Em breve</span>
+                  <span v-if="isSpecDisabled(spec.type)" class="text-xs text-gray-500">{{ t(':coming_soon') }}</span>
                 </button>
               </div>
             </template>
@@ -82,7 +82,7 @@
               : 'bg-gray-800 border-gray-700 text-gray-200 hover:bg-gray-700 hover:text-white'"
           >
             <i class="fas fa-cog text-xs" />
-            <span>Config</span>
+            <span>{{ t(':config') }}</span>
           </button>
         </div>
       </div>

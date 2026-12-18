@@ -48,7 +48,8 @@ const hotkeys = computed<HotkeySchema[]>(() => {
   const priceCheckWidget = findWidget<PriceCheckWidget>('price-check', props.config)!
   const itemCheckWidget = findWidget<ItemCheckWidget>('item-check', props.config)!
   const delveGridWidget = findWidget<DelveGridWidget>('delve-grid', props.config)!
-  return [{
+  const isPoe2 = props.config.game === 'poe2'
+  const list: HotkeySchema[] = [{
     translationKey: 'price_check.name',
     items: [{
       translationKey: 'price_check.hotkey',
@@ -65,15 +66,20 @@ const hotkeys = computed<HotkeySchema[]>(() => {
     config: _configModelValue(props.config, 'overlayKey'),
     required: true
   }, {
-    translationKey: 'map_check.name',
-    config: _configModelValue(itemCheckWidget, 'hotkey')
-  }, {
     translationKey: 'item.info',
     config: _configModelValue(itemCheckWidget, 'hotkey')
-  }, {
-    translationKey: 'settings.delve_grid',
-    config: _configModelValue(delveGridWidget, 'toggleKey')
   }]
+
+  if (!isPoe2) {
+    list.push({
+      translationKey: 'map_check.name',
+      config: _configModelValue(itemCheckWidget, 'hotkey')
+    }, {
+      translationKey: 'settings.delve_grid',
+      config: _configModelValue(delveGridWidget, 'toggleKey')
+    })
+  }
+  return list
 })
 
 const stashScroll = configModelValue(() => props.config, 'stashScroll')

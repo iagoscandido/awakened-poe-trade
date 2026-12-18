@@ -269,8 +269,12 @@
   },
   "widget_menu": {
     "add": "adicionar widget\u2026",
+    "add_tooltip": "Adicionar widget",
     "always_show": "Mostrar botão para widgets ativos",
-    "price_check": "Price check (Ctrl + V)"
+    "price_check": "Price check (Ctrl + V)",
+    "config": "Config",
+    "coming_soon": "Em breve",
+    "coming_soon_poe2": "Em breve no PoE 2"
   },
   "stopwatch": {
     "name": "Cronômetro",
@@ -360,7 +364,16 @@
     "restore_clipboard": "Restaurar área de transferência",
     "show_overlay_ready": "Mostrar notificação quando o Overlay detectar a janela do PoE",
     "debug_hotkeys": "Registrar todas as teclas pressionadas",
-    "use_intl_site": "Forçar versão em inglês do site"
+    "use_intl_site": "Forçar versão em inglês do site",
+    "active_profile": "Perfil ativo",
+    "search_placeholder": "Buscar configuração...",
+    "no_section_found": "Nenhuma seção encontrada.",
+    "unsaved_changes": "Alterações não salvas",
+    "section_essential": "Essencial",
+    "section_tools": "Ferramentas",
+    "section_system": "Sistema",
+    "section_widget": "Widget",
+    "coming_soon_poe2": "Em breve"
   },
   "price_check": {
     "name": "Price Check",

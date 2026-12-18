@@ -25,9 +25,6 @@
           <select v-model="language" class="px-2 py-1.5 rounded bg-gray-800 border border-gray-700 w-40 text-sm">
             <option value="en">English</option>
             <option value="pt-BR">Português (BR)</option>
-            <option value="ru">Русский</option>
-            <option value="cmn-Hant">正體中文</option>
-            <option value="ko">한국어</option>
           </select>
         </div>
         <div>

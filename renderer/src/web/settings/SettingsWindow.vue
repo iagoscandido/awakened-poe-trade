@@ -22,7 +22,7 @@
       <aside class="bg-gray-900 border-r border-gray-800 flex flex-col shrink-0" style="width: 14.5rem;">
         <div v-if="configClone" class="p-3 border-b border-gray-800 space-y-2.5">
           <div>
-            <div class="text-xs uppercase tracking-wider text-gray-500 mb-1.5 font-semibold">Perfil ativo</div>
+            <div class="text-xs uppercase tracking-wider text-gray-500 mb-1.5 font-semibold">{{ t('settings.active_profile') }}</div>
             <div class="grid grid-cols-2 gap-1 bg-gray-800 p-1 rounded">
               <button
                 type="button"
@@ -41,7 +41,7 @@
             <input
               v-model.trim="searchQuery"
               type="text"
-              placeholder="Buscar configuração..."
+              :placeholder="t('settings.search_placeholder')"
               class="w-full bg-gray-800 text-gray-200 placeholder-gray-500 text-xs rounded pl-7 pr-6 py-1.5 border border-gray-700 focus:border-gray-500 focus:outline-none"
             >
             <button
@@ -61,15 +61,17 @@
               v-for="item of section.items"
               :key="item.id"
               type="button"
-              @click="item.select"
-              :class="[$style['menu-item'], { [$style['active']]: item.isSelected }]"
+              :disabled="item.disabled"
+              @click="!item.disabled && item.select()"
+              :class="[$style['menu-item'], { [$style['active']]: item.isSelected, 'opacity-50 cursor-not-allowed': item.disabled }]"
             >
               <i :class="['fas', item.icon, 'w-4 text-center text-xs shrink-0']" />
-              <span class="truncate">{{ item.name }}</span>
+              <span class="truncate flex-1">{{ item.name }}</span>
+              <span v-if="item.disabled" class="text-xs text-gray-500">{{ t('settings.coming_soon_poe2') }}</span>
             </button>
           </div>
           <div v-if="!filteredSections.length" class="px-2 py-4 text-xs text-gray-500 text-center">
-            Nenhuma seção encontrada.
+            {{ t('settings.no_section_found') }}
           </div>
         </nav>
         <div class="p-2 border-t border-gray-800">
@@ -90,7 +92,7 @@
             <span v-if="configClone" class="inline-flex items-center px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300">
               {{ configClone.game === 'poe2' ? 'Path of Exile 2' : 'Path of Exile 1' }}
             </span>
-            <span v-if="hasUnsavedChanges" class="text-orange-400">Alterações não salvas</span>
+            <span v-if="hasUnsavedChanges" class="text-orange-400">{{ t('settings.unsaved_changes') }}</span>
           </div>
           <div class="flex items-center gap-x-2">
             <button type="button" @click="cancel" class="px-3.5 py-1.5 rounded text-sm text-gray-300 hover:bg-gray-800">{{ t('Cancel') }}</button>
@@ -221,15 +223,17 @@ export default defineComponent({
 
     const filteredSections = computed(() => {
       const q = searchQuery.value.toLowerCase()
+      const isPoe2 = configClone.value?.game === 'poe2'
       return menuSectionsByType(configWidget.value?.wmType)
         .map(section => ({
-          label: section.label,
+          label: section.labelKey ? t(section.labelKey) : '',
           items: section.items
             .map(entry => ({
               id: entry.id,
               icon: entry.icon,
               name: t(entry.component.name!),
               keywords: entry.keywords,
+              disabled: Boolean(isPoe2 && entry.poe1Only),
               select () { selectedComponent.value = entry.component },
               isSelected: (selectedComponent.value === entry.component)
             }))
@@ -296,10 +300,11 @@ interface IMenuEntry {
   icon: string
   keywords: string
   component: Component
+  poe1Only?: boolean
 }
 
 interface IMenuSection {
-  label: string
+  labelKey: string
   items: IMenuEntry[]
 }
 
@@ -310,27 +315,27 @@ function menuByType (type?: string): Component[][] {
 function menuSectionsByType (type?: string): IMenuSection[] {
   switch (type) {
     case 'stash-search':
-      return [{ label: 'Widget', items: [{ id: 'stash', icon: 'fa-box-open', keywords: 'stash search', component: SettingsStashSearch }] }]
+      return [{ labelKey: 'settings.section_widget', items: [{ id: 'stash', icon: 'fa-box-open', keywords: 'stash search', component: SettingsStashSearch }] }]
     case 'timer':
-      return [{ label: 'Widget', items: [{ id: 'timer', icon: 'fa-stopwatch', keywords: 'timer stopwatch', component: SettingsStopwatch }] }]
+      return [{ labelKey: 'settings.section_widget', items: [{ id: 'timer', icon: 'fa-stopwatch', keywords: 'timer stopwatch', component: SettingsStopwatch }] }]
     case 'currency-ticker':
-      return [{ label: 'Widget', items: [{ id: 'ticker', icon: 'fa-exchange-alt', keywords: 'currency ticker cambio divine exalted', component: SettingsCurrencyTicker }] }]
+      return [{ labelKey: 'settings.section_widget', items: [{ id: 'ticker', icon: 'fa-exchange-alt', keywords: 'currency ticker cambio divine exalted', component: SettingsCurrencyTicker }] }]
     case 'item-check':
       return [{
-        label: 'Widget',
+        labelKey: 'settings.section_widget',
         items: [
           { id: 'item-check', icon: 'fa-search', keywords: 'item check', component: SettingsItemcheck },
-          { id: 'maps', icon: 'fa-map', keywords: 'maps waystones', component: SettingsMaps }
+          { id: 'maps', icon: 'fa-map', keywords: 'maps waystones', component: SettingsMaps, poe1Only: true }
         ]
       }]
     case 'price-check':
-      return [{ label: 'Widget', items: [{ id: 'price-check', icon: 'fa-coins', keywords: 'price check trade dps', component: SettingsPricecheck }] }]
+      return [{ labelKey: 'settings.section_widget', items: [{ id: 'price-check', icon: 'fa-coins', keywords: 'price check trade dps', component: SettingsPricecheck }] }]
     case 'item-search':
-      return [{ label: 'Widget', items: [{ id: 'item-search', icon: 'fa-list', keywords: 'item search', component: SettingsItemSearch }] }]
+      return [{ labelKey: 'settings.section_widget', items: [{ id: 'item-search', icon: 'fa-list', keywords: 'item search', component: SettingsItemSearch }] }]
     default:
       return [
         {
-          label: 'Essencial',
+          labelKey: 'settings.section_essential',
           items: [
             { id: 'general', icon: 'fa-sliders-h', keywords: 'geral general game league liga poe1 poe2 language idioma', component: SettingsGeneral },
             { id: 'hotkeys', icon: 'fa-keyboard', keywords: 'hotkeys atalhos teclas shortcut', component: SettingsHotkeys },
@@ -338,15 +343,15 @@ function menuSectionsByType (type?: string): IMenuSection[] {
           ]
         },
         {
-          label: 'Ferramentas',
+          labelKey: 'settings.section_tools',
           items: [
             { id: 'item-check', icon: 'fa-search', keywords: 'item check wiki poedb', component: SettingsItemcheck },
-            { id: 'maps', icon: 'fa-map', keywords: 'maps mapas waystones mods', component: SettingsMaps },
+            { id: 'maps', icon: 'fa-map', keywords: 'maps mapas waystones mods', component: SettingsMaps, poe1Only: true },
             { id: 'chat', icon: 'fa-comment-dots', keywords: 'chat comandos whisper', component: SettingsChat }
           ]
         },
         {
-          label: 'Sistema',
+          labelKey: 'settings.section_system',
           items: [
             { id: 'debug', icon: 'fa-bug', keywords: 'debug log logs', component: SettingsDebug },
             { id: 'about', icon: 'fa-info-circle', keywords: 'about sobre versao version', component: SettingsAbout }

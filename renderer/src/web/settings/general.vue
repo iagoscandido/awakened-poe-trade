@@ -2,8 +2,8 @@
   <div class="max-w-2xl p-4 space-y-4">
     <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-3">
       <div>
-        <h3 class="text-sm font-semibold text-gray-100">Jogo e Idioma</h3>
-        <p class="text-xs text-gray-400 mt-0.5">Cada jogo mantém seu próprio perfil de configurações, liga, widgets e atalhos.</p>
+        <h3 class="text-sm font-semibold text-gray-100">{{ t(':card_game_title') }}</h3>
+        <p class="text-xs text-gray-400 mt-0.5">{{ t(':card_game_desc') }}</p>
       </div>
       <div>
         <div class="flex items-center gap-2 mb-1.5 text-sm">
@@ -49,8 +49,8 @@
 
     <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-3">
       <div>
-        <h3 class="text-sm font-semibold text-gray-100">Arquivos do Jogo e Área de Transferência</h3>
-        <p class="text-xs text-gray-400 mt-0.5">Caminhos opcionais caso o jogo não esteja instalado no local padrão.</p>
+        <h3 class="text-sm font-semibold text-gray-100">{{ t(':card_files_title') }}</h3>
+        <p class="text-xs text-gray-400 mt-0.5">{{ t(':card_files_desc') }}</p>
       </div>
       <ui-checkbox v-model="restoreClipboard">{{ t(':restore_clipboard') }}</ui-checkbox>
       <div>
@@ -67,8 +67,8 @@
 
     <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-3">
       <div>
-        <h3 class="text-sm font-semibold text-gray-100">Overlay e Janela do Jogo</h3>
-        <p class="text-xs text-gray-400 mt-0.5">Aparência do fundo ao abrir o overlay e título da janela monitorada.</p>
+        <h3 class="text-sm font-semibold text-gray-100">{{ t(':card_overlay_title') }}</h3>
+        <p class="text-xs text-gray-400 mt-0.5">{{ t(':card_overlay_desc') }}</p>
       </div>
       <div>
         <div class="mb-1 text-sm">{{ t(':overlay_bg') }}</div>

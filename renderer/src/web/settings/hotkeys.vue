@@ -6,8 +6,8 @@
     </div>
     <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-4">
       <div>
-        <h3 class="text-sm font-semibold text-gray-100">Atalhos de Teclado</h3>
-        <p class="text-xs text-gray-400 mt-0.5">Configure as teclas para consultar preços, abrir o overlay e inspecionar itens.</p>
+        <h3 class="text-sm font-semibold text-gray-100">{{ t('settings.card_hotkeys_title') }}</h3>
+        <p class="text-xs text-gray-400 mt-0.5">{{ t('settings.card_hotkeys_desc') }}</p>
       </div>
       <div class="flex flex-col gap-3">
         <HotkeysGeneric :hotkeys="hotkeys" />
@@ -16,7 +16,7 @@
     <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 flex items-center justify-between gap-4">
       <div>
         <label class="text-sm font-medium text-gray-100 block">{{ t('settings.stash_scroll') }}</label>
-        <p class="text-xs text-gray-400 mt-0.5">Permite alternar abas do baú usando a roda do mouse.</p>
+        <p class="text-xs text-gray-400 mt-0.5">{{ t('settings.card_stash_scroll_desc') }}</p>
       </div>
       <div class="flex gap-x-4 shrink-0">
         <ui-radio v-model="stashScroll" :value="true" class="font-poe">Ctrl + MouseWheel</ui-radio>

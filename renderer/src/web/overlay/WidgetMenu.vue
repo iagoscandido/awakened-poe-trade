@@ -51,21 +51,21 @@
               ><i class="fas fa-plus" /></button>
             </template>
             <template #content>
-              <div class="flex flex-col gap-0.5 text-xs min-w-40 p-1">
-                <div class="text-gray-400 uppercase tracking-wider font-semibold px-2 py-1 select-none whitespace-nowrap">{{ t(':add') }}</div>
+              <div class="flex flex-col gap-0.5 text-xs min-w-44 p-1 text-gray-900">
+                <div class="text-gray-500 uppercase tracking-wider font-semibold px-2 py-1 select-none whitespace-nowrap">{{ t(':add') }}</div>
                 <button
                   v-for="spec in instantiableWidgets"
                   :key="spec.type"
                   type="button"
                   :disabled="isSpecDisabled(spec.type)"
-                  class="flex items-center justify-between gap-2 text-left rounded px-2 py-1.5 whitespace-nowrap transition-colors"
+                  class="flex items-center justify-between gap-3 text-left rounded px-2 py-1.5 whitespace-nowrap transition-colors"
                   :class="isSpecDisabled(spec.type)
-                    ? 'text-gray-500 opacity-50 cursor-not-allowed'
-                    : 'text-gray-100 hover:bg-gray-700'"
+                    ? 'text-gray-400 cursor-not-allowed'
+                    : 'text-gray-900 font-medium hover:bg-gray-200'"
                   @click="!isSpecDisabled(spec.type) && createOfType(spec.type)"
                 >
                   <span>{{ t(spec.trNameKey ?? spec.type) }}</span>
-                  <span v-if="isSpecDisabled(spec.type)" class="text-xs text-gray-500">{{ t(':coming_soon') }}</span>
+                  <span v-if="isSpecDisabled(spec.type)" class="text-xs text-gray-400">{{ t(':coming_soon') }}</span>
                 </button>
               </div>
             </template>

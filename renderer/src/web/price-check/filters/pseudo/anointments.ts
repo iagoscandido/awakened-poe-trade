@@ -1,4 +1,5 @@
 import { ModifierType, StatCalculated } from '@/parser/modifiers'
+import { AppConfig } from '@/web/Config'
 import type { ParsedItem } from '@/parser'
 import type { StatFilter } from '../interfaces'
 
@@ -20,7 +21,7 @@ const OILS = [
 ]
 
 export function decodeOils (calc: StatCalculated): string[] | undefined {
-  if (calc.type !== ModifierType.Enchant) return
+  if (calc.type !== ModifierType.Enchant || AppConfig().game === 'poe2') return
 
   let encoded: string | undefined
   if (calc.stat.anointments) {

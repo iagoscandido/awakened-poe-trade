@@ -26,6 +26,26 @@ export function sumStatsByModType (mods: readonly ParsedModifier[]): StatCalcula
 
   for (const modA of mods) {
     for (const statA of modA.stats) {
+      // Option stats (e.g. PoE 2 Twisted Amulet with two "Allocates #" enchants)
+      // carry discrete option IDs and must not be summed together.
+      if (statA.stat.trade.option) {
+        const roll = (applyIncr(modA.info, statA) ?? statA).roll
+        out.push({
+          stat: statA.stat,
+          type: modA.info.type,
+          sources: [{
+            modifier: modA,
+            stat: statA,
+            contributes: roll && {
+              value: roll.value,
+              min: roll.min,
+              max: roll.max
+            }
+          }]
+        })
+        continue
+      }
+
       if (out.some(merged =>
         merged.stat.ref === statA.stat.ref &&
         merged.type === modA.info.type

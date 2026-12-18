@@ -2,7 +2,7 @@
   <div v-if="tags.length" class="flex items-center text-xs leading-none gap-x-1">
     <span v-for="tag of tags"
       :class="$style[tag.type]"
-    >{{ t((tag.type === 'merc-gilded') ? 'filters.tier_gilded' : 'filters.tier', [tag.tier]) }}</span>
+    >{{ tag.label ?? t((tag.type === 'merc-gilded') ? 'filters.tier_gilded' : 'filters.tier', [tag.tier]) }}</span>
   </div>
 </template>
 
@@ -10,6 +10,7 @@
 import { defineComponent, PropType, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ItemCategory, ParsedItem } from '@/parser'
+import { AppConfig } from '@/web/Config'
 import { FilterTag, StatFilter } from './interfaces'
 
 export default defineComponent({
@@ -26,7 +27,8 @@ export default defineComponent({
   setup (props) {
     const tags = computed(() => {
       const { filter, item } = props
-      const out: Array<{ type: string, tier: number }> = []
+      const isPoe2 = AppConfig().game === 'poe2'
+      const out: Array<{ type: string, tier: number, label?: string }> = []
 
       if (filter.mercenary?.tier) {
         let type: string
@@ -42,6 +44,11 @@ export default defineComponent({
         const tier = source.modifier.info.tier
         if (!tier) continue
 
+        const gen = source.modifier.info.generation
+        const poe2Label = isPoe2
+          ? `${gen === 'prefix' ? 'P' : gen === 'suffix' ? 'S' : 'T'}${tier}`
+          : undefined
+
         if ((
           filter.tag === FilterTag.Explicit ||
           filter.tag === FilterTag.Pseudo ||
@@ -52,11 +59,12 @@ export default defineComponent({
           item.category !== ItemCategory.MemoryLine &&
           item.category !== ItemCategory.Idol
         )) {
-          if (tier === 1) out.push({ type: 'tier-1', tier })
-          else if (tier === 2) out.push({ type: 'tier-2', tier })
+          if (tier === 1) out.push({ type: 'tier-1', tier, label: poe2Label })
+          else if (tier === 2) out.push({ type: 'tier-2', tier, label: poe2Label })
+          else if (isPoe2) out.push({ type: 'tier-low', tier, label: poe2Label })
         } else if (tier >= 2) {
           // fractured, explicit-* filters
-          out.push({ type: 'not-tier-1', tier })
+          out.push({ type: 'not-tier-1', tier, label: poe2Label })
         }
       }
       out.sort((a, b) => a.tier - b.tier)
@@ -70,7 +78,7 @@ export default defineComponent({
 </script>
 
 <style lang="postcss" module>
-.tier-1, .tier-2, .not-tier-1, .merc-gilded {
+.tier-1, .tier-2, .tier-low, .not-tier-1, .merc-gilded {
   @apply rounded px-1;
   white-space: nowrap;
 }
@@ -80,6 +88,9 @@ export default defineComponent({
 }
 .tier-2 {
   @apply border -my-px border-yellow-500 text-yellow-500;
+}
+.tier-low {
+  @apply bg-gray-700 text-gray-300;
 }
 .not-tier-1 {
   @apply bg-gray-700 text-black;

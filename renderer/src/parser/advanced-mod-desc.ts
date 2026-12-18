@@ -60,6 +60,12 @@ export function parseModInfoLine (line: string): ModifierInfo {
     switch (match.groups!.type) {
       case 'Enchant Modifier':
         type = ModifierType.Enchant; break
+      case 'Rune Modifier':
+        type = ModifierType.Rune; break
+      case 'Fractured Modifier':
+        type = ModifierType.Fractured; break
+      case 'Crafted Modifier':
+        type = ModifierType.Crafted; break
       case _$.IMPLICIT_MODIFIER:
       case _$.CORRUPTED_IMPLICIT:
       case _$.VESTIGIAL_IMPLICIT:

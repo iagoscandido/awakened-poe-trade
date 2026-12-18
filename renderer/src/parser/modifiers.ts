@@ -126,7 +126,8 @@ export enum ModifierType {
   Necropolis = 'necropolis',
   Veiled = 'veiled',
   Fractured = 'fractured',
-  Imbued = 'imbued'
+  Imbued = 'imbued',
+  Rune = 'rune'
 }
 
 export enum ModifierMechanic {

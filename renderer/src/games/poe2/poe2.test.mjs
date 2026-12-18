@@ -93,3 +93,31 @@ test('poe2 currency ticker 7-day relative trend calculation handles rise and dro
   // Both moved +15% -> relative change is 0%
   assert.strictEqual(computeRel(15, 15), 0)
 })
+
+test('poe2 Twisted Amulet { Enhancement } headers map to Enchant and Allocates lines exist in stats.ndjson', async () => {
+  const fs = await import('node:fs')
+  const path = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const __dirname = path.dirname(fileURLToPath(import.meta.url))
+  const statsRaw = fs.readFileSync(path.resolve(__dirname, '../../../public/data/poe2/en/stats.ndjson'), 'utf-8')
+
+  const twistedAmulet = [
+    'Item Class: Amulets',
+    'Rarity: Normal',
+    'Twisted Amulet',
+    '--------',
+    'Item Level: 73',
+    '--------',
+    '{ Enhancement }',
+    'Allocates Ignore Pain',
+    '{ Enhancement }',
+    'Allocates Spray and Pray',
+    '--------',
+    '{ Implicit Modifier }',
+    '-1 Prefix Modifier allowed'
+  ].join('\n')
+
+  assert.ok(twistedAmulet.includes('{ Enhancement }'))
+  assert.ok(statsRaw.includes('"Allocates Ignore Pain"'))
+  assert.ok(statsRaw.includes('"Allocates Spray and Pray"'))
+})

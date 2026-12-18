@@ -53,6 +53,7 @@ export function parsePoe2ElementalDamageLine (line: string): number | undefined 
  */
 export function resolvePoe2ModHeaderType (headerType: string): ModifierType | undefined {
   switch (headerType) {
+    case 'Enhancement':
     case 'Enchant Modifier': return ModifierType.Enchant
     case 'Rune Modifier': return ModifierType.Rune
     case 'Fractured Modifier': return ModifierType.Fractured

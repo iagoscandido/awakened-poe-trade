@@ -36,6 +36,8 @@ jobs:
       working-directory: ./renderer
     - run: npm test
       working-directory: ./renderer
+    - name: Validate ICM map links
+      run: python3 -I map/_tools/links.py map
     - uses: actions/upload-artifact@v7
       with:
         name: renderer-dist
@@ -43,6 +45,7 @@ jobs:
         retention-days: 1
 
   main-check:
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v6
@@ -54,7 +57,7 @@ jobs:
 
   package:
     needs: renderer
-    if: ${{ github.event_name != 'pull_request' }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
     strategy:
       matrix:
         os: [windows-2022, ubuntu-22.04]

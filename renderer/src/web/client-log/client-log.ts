@@ -63,7 +63,9 @@ export function handleLine (line: string) {
   entry.body = match.groups!.body
 
   if (entry.сhannel === MessageChannel.WHISPER_FROM) {
-    if ((match = entry.body.match(TRADE_WHISPER[AppConfig().language]))) {
+    const rawLang = AppConfig().language
+    const lang = rawLang === 'pt-BR' ? 'en' : rawLang
+    if ((match = entry.body.match(TRADE_WHISPER[lang]))) {
       const [pAmount, pTag] = [
         match.groups!.price.split(' ', 1).toString(),
         match.groups!.price.split(' ').slice(1).join(' ')
@@ -96,7 +98,7 @@ export function handleLine (line: string) {
       }
 
       // console.log(entry)
-    } else if ((match = entry.body.match(TRADE_BULK_WHISPER[AppConfig().language]))) {
+    } else if ((match = entry.body.match(TRADE_BULK_WHISPER[lang]))) {
       const [pAmount, pName] = [
         match.groups!.price.split(' ', 1).toString(),
         match.groups!.price.split(' ').slice(1).join(' ')

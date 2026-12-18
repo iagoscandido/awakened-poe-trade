@@ -22,8 +22,9 @@
       <div class="grid grid-cols-2 gap-4 pt-1">
         <div>
           <div class="mb-1 text-sm">{{ t(':language') }}</div>
-          <select v-model="language" class="px-2 py-1.5 rounded bg-gray-800 border border-gray-700 w-36 text-sm">
+          <select v-model="language" class="px-2 py-1.5 rounded bg-gray-800 border border-gray-700 w-40 text-sm">
             <option value="en">English</option>
+            <option value="pt-BR">Português (BR)</option>
             <option value="ru">Русский</option>
             <option value="cmn-Hant">正體中文</option>
             <option value="ko">한국어</option>
@@ -44,7 +45,7 @@
           <ui-radio v-model="realm" value="pc-garena">{{ t('Hotcool') }}</ui-radio>
         </div>
       </div>
-      <ui-checkbox v-if="language !== 'en' && realm === 'pc-ggg'"
+      <ui-checkbox v-if="language !== 'en' && language !== 'pt-BR' && realm === 'pc-ggg'"
         v-model="useIntlSite" :disabled="forcedIntlSite"
         :class="{ 'text-gray-500': forcedIntlSite }">{{ t(':use_intl_site') }} <span class="bg-gray-200 text-gray-900 rounded px-1">www.pathofexile.com</span></ui-checkbox>
     </section>

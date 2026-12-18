@@ -5,6 +5,7 @@ import { ParsedItem, parseClipboard } from '@/parser'
 
 const POEDB_LANGS: Record<Config['language'], string> = {
   'en': 'us',
+  'pt-BR': 'us',
   'ru': 'ru',
   'cmn-Hant': 'tw',
   'ko': 'kr'

@@ -39,7 +39,7 @@ export const poe1Adapter: IGameAdapter = {
   supportsBlightedMaps: true,
 
   resolveDataPath (lang: string): string {
-    return lang
+    return lang === 'pt-BR' ? 'en' : lang
   },
 
   normalizeClientStrings (loaded) {

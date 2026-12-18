@@ -7,6 +7,12 @@ on:
         description: 'Tag de versão para publicar Release (ex: v0.1.0). Deixe vazio para apenas build.'
         required: false
         type: string
+  pull_request:
+    branches:
+      - 'master'
+    paths-ignore:
+      - 'docs/**'
+      - README.md
   push:
     branches:
       - 'master'
@@ -28,6 +34,7 @@ jobs:
       working-directory: ./renderer
     - run: npm run build
       working-directory: ./renderer
+    - run: node --test renderer/src/parser/poe2-fixtures.test.mjs renderer/src/games/poe2/poe2.test.mjs
     - uses: actions/upload-artifact@v7
       with:
         name: renderer-dist
@@ -36,6 +43,7 @@ jobs:
 
   package:
     needs: renderer
+    if: ${{ github.event_name != 'pull_request' }}
     strategy:
       matrix:
         os: [windows-2022, ubuntu-22.04, macos-15]

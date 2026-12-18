@@ -19,8 +19,7 @@ PoE 2 economy data is aggregated from the in-game Currency Exchange and official
   - `GET https://poe.ninja/poe2/api/economy/exchange/current/overview?league={league}&type={type}`
   - Supported `type` values: `Currency`, `Fragments`, `Abyss`, `UncutGems`, `LineageSupportGems`, `Essences`, `SoulCores`, `Idols`, `Runes`, `Ritual`, `Expedition`, `Delirium`, `Breach`, `Verisium`.
 - **Stash Item Overview (Uniques / Equipment):**
-  - `GET https://poe.ninja/poe2/api/economy/stash/current/item/overview?league={league}&type={type}`
-  - Supported `type` values: `UniqueWeapon`, `UniqueArmour`, `UniqueAccessory`, `UniqueFlask`, `UniqueCharm`, `UniqueJewel`, `Map`, `SanctumRelic`.
+  - `GET https://poe.ninja/poe2/api/economy/stash/current/item/overview?league={league}&type={type}` currently returns **HTTP 404** on PoE 2 (verified 2026-12-18). Do not poll it; PoE 2 Uniques are priced via live Trade API v2 listings.
 - **Web URL:**
   - `https://poe.ninja/poe2/economy/{leagueSlug}/{categoryUrl}/{detailsId}`
 

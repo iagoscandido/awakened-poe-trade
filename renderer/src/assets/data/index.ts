@@ -77,10 +77,14 @@ function itemNamesFromLines (items: Generator<BaseType>) {
 }
 
 async function loadItems (language: string) {
-  const ndjson = await (await fetch(`${import.meta.env.BASE_URL}data/${language}/items.ndjson`)).text()
+  const [ndjson, indexNamesBuf, indexRefNamesBuf] = await Promise.all([
+    fetch(`${import.meta.env.BASE_URL}data/${language}/items.ndjson`).then(r => r.text()),
+    fetch(`${import.meta.env.BASE_URL}data/${language}/items-name.index.bin`).then(r => r.arrayBuffer()),
+    fetch(`${import.meta.env.BASE_URL}data/${language}/items-ref.index.bin`).then(r => r.arrayBuffer())
+  ])
   const INDEX_WIDTH = 2
-  const indexNames = new Uint32Array(await (await fetch(`${import.meta.env.BASE_URL}data/${language}/items-name.index.bin`)).arrayBuffer())
-  const indexRefNames = new Uint32Array(await (await fetch(`${import.meta.env.BASE_URL}data/${language}/items-ref.index.bin`)).arrayBuffer())
+  const indexNames = new Uint32Array(indexNamesBuf)
+  const indexRefNames = new Uint32Array(indexRefNamesBuf)
 
   function commonFind (index: Uint32Array, prop: 'name' | 'refName') {
     return function (ns: BaseType['namespace'], name: string): BaseType[] | undefined {
@@ -109,10 +113,14 @@ async function loadItems (language: string) {
 }
 
 async function loadStats (language: string) {
-  const ndjson = await (await fetch(`${import.meta.env.BASE_URL}data/${language}/stats.ndjson`)).text()
+  const [ndjson, indexRefBuf, indexMatcherBuf] = await Promise.all([
+    fetch(`${import.meta.env.BASE_URL}data/${language}/stats.ndjson`).then(r => r.text()),
+    fetch(`${import.meta.env.BASE_URL}data/${language}/stats-ref.index.bin`).then(r => r.arrayBuffer()),
+    fetch(`${import.meta.env.BASE_URL}data/${language}/stats-matcher.index.bin`).then(r => r.arrayBuffer())
+  ])
   const INDEX_WIDTH = 2
-  const indexRef = new Uint32Array(await (await fetch(`${import.meta.env.BASE_URL}data/${language}/stats-ref.index.bin`)).arrayBuffer())
-  const indexMatcher = new Uint32Array(await (await fetch(`${import.meta.env.BASE_URL}data/${language}/stats-matcher.index.bin`)).arrayBuffer())
+  const indexRef = new Uint32Array(indexRefBuf)
+  const indexMatcher = new Uint32Array(indexMatcherBuf)
 
   STAT_BY_REF_V2 = function (ref: string) {
     let start = dataBinarySearch(indexRef, Number(fnv1a(ref, { size: 32 })), 0, INDEX_WIDTH)
@@ -194,11 +202,15 @@ export function stat (text: string) {
 export async function init (lang: string, game: GameVersion = 'poe1') {
   const adapter = getGameAdapter(game)
   const refPath = adapter.resolveDataPath('en')
-  CLIENT_STRINGS_REF = (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/${refPath}/client_strings.js`)).default
-  ITEM_DROP = await (await fetch(`${import.meta.env.BASE_URL}data/item-drop.json`)).json()
-  APP_PATRONS = await (await fetch(`${import.meta.env.BASE_URL}data/patrons.json`)).json()
-
-  await loadForLang(lang, game)
+  const [clientStringsRefMod, itemDrop, appPatrons] = await Promise.all([
+    import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/${refPath}/client_strings.js`),
+    fetch(`${import.meta.env.BASE_URL}data/item-drop.json`).then(r => r.json()),
+    fetch(`${import.meta.env.BASE_URL}data/patrons.json`).then(r => r.json()),
+    loadForLang(lang, game)
+  ])
+  CLIENT_STRINGS_REF = clientStringsRefMod.default
+  ITEM_DROP = itemDrop
+  APP_PATRONS = appPatrons
 
   if (adapter.shouldValidateDelayedStats) {
     for (const text of DELAYED_STAT_VALIDATION) {
@@ -225,11 +237,15 @@ export async function init (lang: string, game: GameVersion = 'poe1') {
 export async function loadForLang (lang: string, game: GameVersion = 'poe1') {
   const adapter = getGameAdapter(game)
   const dataPath = adapter.resolveDataPath(lang)
-  const loadedStrings = (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/${dataPath}/client_strings.js`)).default
-  const fallbackStrings = (dataPath === 'en')
-    ? loadedStrings
-    : (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/en/client_strings.js`)).default
+  const [loadedStringsMod, fallbackStringsMod] = await Promise.all([
+    import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/${dataPath}/client_strings.js`),
+    (dataPath === 'en')
+      ? Promise.resolve(null)
+      : import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/en/client_strings.js`),
+    loadItems(dataPath),
+    loadStats(dataPath)
+  ])
+  const loadedStrings = loadedStringsMod.default
+  const fallbackStrings = fallbackStringsMod ? fallbackStringsMod.default : loadedStrings
   CLIENT_STRINGS = adapter.normalizeClientStrings(loadedStrings, fallbackStrings)
-  await loadItems(dataPath)
-  await loadStats(dataPath)
 }

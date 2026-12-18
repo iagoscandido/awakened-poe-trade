@@ -15,6 +15,15 @@ export function filterEquipmentProps (ctx: FiltersCreationContext) {
   if (WEAPON.has(ctx.item.category!)) {
     weaponProps(ctx)
   }
+  if (ctx.item.spirit) {
+    ctx.filters.push(propToFilter({
+      ref: 'Spirit: #',
+      tradeId: 'item.spirit',
+      roll: { value: ctx.item.spirit, min: ctx.item.spirit, max: ctx.item.spirit },
+      sources: [],
+      disabled: true
+    }, ctx))
+  }
 }
 
 export function filterBasePercentile (ctx: FiltersCreationContext) {

@@ -70,7 +70,15 @@ export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.Tablet, 'map.tablet'],
   [ItemCategory.Socketable, 'currency.rune'],
   [ItemCategory.Omen, 'currency.omen'],
-  [ItemCategory.SoulCore, 'currency.soulcore']
+  [ItemCategory.SoulCore, 'currency.soulcore'],
+  [ItemCategory.Poe2OneHandAxe, 'weapon.oneaxe'],
+  [ItemCategory.Poe2OneHandMace, 'weapon.onemace'],
+  [ItemCategory.Poe2OneHandSword, 'weapon.onesword'],
+  [ItemCategory.Poe2TwoHandAxe, 'weapon.twoaxe'],
+  [ItemCategory.Poe2TwoHandMace, 'weapon.twomace'],
+  [ItemCategory.Poe2TwoHandSword, 'weapon.twosword'],
+  [ItemCategory.CrestShield, 'armour.shield'],
+  [ItemCategory.Targe, 'armour.shield']
 ])
 
 const TOTAL_MODS_TEXT = {
@@ -506,6 +514,10 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
       case 'item.block':
         propSet(query.filters, `${armourFilterGroup}.filters.block.min`, typeof input.min === 'number' ? input.min : undefined)
         propSet(query.filters, `${armourFilterGroup}.filters.block.max`, typeof input.max === 'number' ? input.max : undefined)
+        break
+      case 'item.spirit':
+        propSet(query.filters, `${armourFilterGroup}.filters.spirit.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.spirit.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.total_dps':
         propSet(query.filters, `${weaponFilterGroup}.filters.dps.min`, typeof input.min === 'number' ? input.min : undefined)

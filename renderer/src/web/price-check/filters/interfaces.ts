@@ -154,6 +154,7 @@ const _INTERNAL_TRADE_IDS = [
   'item.energy_shield',
   'item.ward',
   'item.block',
+  'item.spirit',
   'item.total_dps',
   'item.physical_dps',
   'item.elemental_dps',

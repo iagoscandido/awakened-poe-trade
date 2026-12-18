@@ -67,7 +67,17 @@ export enum ItemCategory {
   Tablet = 'Tablet',
   Socketable = 'Socketable',
   Omen = 'Omen',
-  SoulCore = 'Soul Core'
+  SoulCore = 'Soul Core',
+  Poe2OneHandAxe = 'One Hand Axe',
+  Poe2OneHandMace = 'One Hand Mace',
+  Poe2OneHandSword = 'One Hand Sword',
+  Poe2TwoHandAxe = 'Two Hand Axe',
+  Poe2TwoHandMace = 'Two Hand Mace',
+  Poe2TwoHandSword = 'Two Hand Sword',
+  CrestShield = 'CrestShield',
+  Targe = 'Targe',
+  Talisman = 'Talisman',
+  TrapTool = 'TrapTool'
 }
 
 export const WEAPON_ONE_HANDED_MELEE = new Set([
@@ -79,7 +89,10 @@ export const WEAPON_ONE_HANDED_MELEE = new Set([
   ItemCategory.RuneDagger,
   ItemCategory.Sceptre,
   ItemCategory.Spear,
-  ItemCategory.Flail
+  ItemCategory.Flail,
+  ItemCategory.Poe2OneHandAxe,
+  ItemCategory.Poe2OneHandMace,
+  ItemCategory.Poe2OneHandSword
 ])
 
 export const WEAPON_ONE_HANDED = new Set([
@@ -93,7 +106,10 @@ export const WEAPONE_TWO_HANDED_MELEE = new Set([
   ItemCategory.TwoHandedSword,
   ItemCategory.Staff,
   ItemCategory.Warstaff,
-  ItemCategory.Quarterstaff
+  ItemCategory.Quarterstaff,
+  ItemCategory.Poe2TwoHandAxe,
+  ItemCategory.Poe2TwoHandMace,
+  ItemCategory.Poe2TwoHandSword
 ])
 
 export const WEAPON = new Set([
@@ -111,7 +127,9 @@ export const ARMOUR = new Set([
   ItemCategory.Helmet,
   ItemCategory.Shield,
   ItemCategory.Focus,
-  ItemCategory.Buckler
+  ItemCategory.Buckler,
+  ItemCategory.CrestShield,
+  ItemCategory.Targe
 ])
 
 export const JEWELLERY = new Set([

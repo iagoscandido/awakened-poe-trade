@@ -33,20 +33,21 @@ const CURRENCY_KEY_BY_NAME: Record<string, string> = {
 }
 
 /**
- * Resolves a currency value in the active game's primary unit (Exalted in PoE 2, Chaos in PoE 1).
+ * Resolves a currency's relative value from `usePoeninja()`.
  * @param name - Canonical currency name.
- * @param primaryName - Canonical name of the base currency (`'Exalted Orb'` or `'Chaos Orb'`).
+ * @param fallbackPrimaryName - Fallback base currency when not listed in `poe.ninja` (PoE 1 Chaos Orb).
  * @param findPriceByQuery - Lookup helper from `usePoeninja()`.
- * @returns Numeric value in primary currency, or `undefined` when unavailable.
+ * @returns Numeric value in the active `poe.ninja` primary unit, or `undefined`.
  */
 function resolvePrimaryValue (
   name: string,
-  primaryName: string,
+  fallbackPrimaryName: string,
   findPriceByQuery: ReturnType<typeof usePoeninja>['findPriceByQuery']
 ): number | undefined {
-  if (name === primaryName) return 1
   const entry = findPriceByQuery({ ns: 'ITEM', name, variant: undefined })
-  return entry?.chaos
+  if (entry != null && entry.chaos > 0) return entry.chaos
+  if (name === fallbackPrimaryName) return 1
+  return undefined
 }
 
 export default defineComponent({

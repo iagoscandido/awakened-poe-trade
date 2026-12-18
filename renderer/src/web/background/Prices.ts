@@ -55,11 +55,12 @@ export const usePoeninja = createGlobalState(() => {
       downloadController = new AbortController()
       const adapter = getGameAdapter(AppConfig().game)
       if (adapter.id === 'poe2') {
-        const response = await Host.proxy(adapter.getPoeNinjaExchangeOverviewUrl(league.id, 'Currency'), {
+        const nextDb: PriceDatabase = []
+        const currResp = await Host.proxy(adapter.getPoeNinjaExchangeOverviewUrl(league.id, 'Currency'), {
           signal: downloadController.signal
         })
-        if (response.ok) {
-          const data = await response.json() as {
+        if (currResp.ok) {
+          const data = await currResp.json() as {
             items?: Array<{ id: string, name: string }>
             lines?: Array<{ id: string, primaryValue?: number, sparkline?: { data?: Array<number | null> } }>
           }
@@ -75,8 +76,43 @@ export const usePoeninja = createGlobalState(() => {
               })
             })
             .join('\n')
-          PRICES_DB = [{ ns: 'ITEM', url: 'currency', lines: normalized }]
+          nextDb.push({ ns: 'ITEM', url: 'currency', lines: normalized })
         }
+
+        const uniqueTypes: Array<[string, string]> = [
+          ['UniqueWeapon', 'unique-weapons'],
+          ['UniqueArmour', 'unique-armours'],
+          ['UniqueAccessory', 'unique-accessories'],
+          ['UniqueFlask', 'unique-flasks'],
+          ['UniqueCharm', 'unique-charms'],
+          ['UniqueJewel', 'unique-jewels']
+        ]
+        const uniqueResponses = await Promise.all(uniqueTypes.map(async ([type, url]) => {
+          try {
+            const resp = await Host.proxy(adapter.getPoeNinjaStashOverviewUrl(league.id, type), {
+              signal: downloadController!.signal
+            })
+            if (!resp.ok) return null
+            const data = await resp.json() as {
+              lines?: Array<{ name: string, variant?: string, chaosValue?: number, exaltedValue?: number, sparkline?: { data?: Array<number | null> } }>
+            }
+            const lines = (data.lines ?? [])
+              .map(line => JSON.stringify({
+                name: line.name,
+                variant: line.variant,
+                chaos: line.exaltedValue ?? line.chaosValue ?? 0,
+                graph: line.sparkline?.data ?? []
+              }))
+              .join('\n')
+            return { ns: 'UNIQUE', url, lines }
+          } catch {
+            return null
+          }
+        }))
+        for (const entry of uniqueResponses) {
+          if (entry && entry.lines.length) nextDb.push(entry)
+        }
+        PRICES_DB = nextDb
       } else {
         const response = await Host.proxy(adapter.getPoeNinjaOverviewUrl(league.id), {
           signal: downloadController.signal

@@ -98,6 +98,10 @@ export const poe2Adapter: IGameAdapter = {
     return `poe.ninja/poe2/api/economy/exchange/current/overview?league=${leagueId}&type=${type}`
   },
 
+  getPoeNinjaStashOverviewUrl (leagueId: string, type: string): string {
+    return `poe.ninja/poe2/api/economy/stash/current/item/overview?league=${leagueId}&type=${type}`
+  },
+
   getPoeNinjaWebUrl (leagueSlug: string, categoryUrl: string, detailsId: string): string {
     return `https://poe.ninja/poe2/economy/${leagueSlug}/${categoryUrl}/${detailsId}`
   }

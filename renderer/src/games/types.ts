@@ -46,5 +46,6 @@ export interface IGameAdapter {
   shouldSendCurrencyOption: (currency: string) => boolean
   getPoeNinjaOverviewUrl: (leagueId: string) => string
   getPoeNinjaExchangeOverviewUrl: (leagueId: string, type: string) => string
+  getPoeNinjaStashOverviewUrl: (leagueId: string, type: string) => string
   getPoeNinjaWebUrl: (leagueSlug: string, categoryUrl: string, detailsId: string) => string
 }

@@ -2,11 +2,16 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag de versão para publicar Release (ex: v3.30.104). Deixe vazio para apenas build.'
+        required: false
+        type: string
   push:
     branches:
       - 'master'
-    tags-ignore:
-      - '**'
+    tags:
+      - 'v*'
     paths-ignore:
       - 'docs/**'
       - README.md
@@ -67,4 +72,25 @@ jobs:
           ./main/dist/*.exe
           ./main/dist/*.AppImage
           ./main/dist/*.dmg
+          ./main/dist/latest*.yml
         retention-days: 7
+
+  release:
+    needs: package
+    if: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Download all build artifacts
+      uses: actions/download-artifact@v8
+      with:
+        path: ./release-assets
+        merge-multiple: true
+    - name: Publish GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ inputs.release_tag || github.ref_name }}
+        generate_release_notes: true
+        draft: false
+        files: ./release-assets/*

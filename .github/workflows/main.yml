@@ -46,7 +46,7 @@ jobs:
     if: ${{ github.event_name != 'pull_request' }}
     strategy:
       matrix:
-        os: [windows-2022, ubuntu-22.04, macos-15]
+        os: [windows-2022, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v6
@@ -69,9 +69,6 @@ jobs:
     - name: Hash
       if: ${{ startsWith(matrix.os, 'ubuntu') }}
       run: cat ./main/dist/latest-linux.yml
-    - name: Hash
-      if: ${{ startsWith(matrix.os, 'macos') }}
-      run: cat ./main/dist/latest-mac.yml
     - name: Upload build artifacts
       uses: actions/upload-artifact@v7
       with:
@@ -79,7 +76,6 @@ jobs:
         path: |
           ./main/dist/*.exe
           ./main/dist/*.AppImage
-          ./main/dist/*.dmg
           ./main/dist/latest*.yml
         retention-days: 7
 

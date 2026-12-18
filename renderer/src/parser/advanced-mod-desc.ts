@@ -58,6 +58,8 @@ export function parseModInfoLine (line: string): ModifierInfo {
     }
 
     switch (match.groups!.type) {
+      case 'Enchant Modifier':
+        type = ModifierType.Enchant; break
       case _$.IMPLICIT_MODIFIER:
       case _$.CORRUPTED_IMPLICIT:
       case _$.VESTIGIAL_IMPLICIT:

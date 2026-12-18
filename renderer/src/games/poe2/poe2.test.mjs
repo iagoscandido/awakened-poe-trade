@@ -1,0 +1,85 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+/**
+ * Pure mirror of the Currency Ticker ratio calculation from `WidgetCurrencyTicker.vue`
+ * and `loadPoe2NinjaPrices` name resolution from `renderer/src/games/poe2/prices.ts`.
+ * @param {object} apiPayload - Simulated poe.ninja PoE 2 exchange overview payload.
+ * @param {string} fromName - Source currency name.
+ * @param {string} toName - Target currency name.
+ * @returns {number | undefined} Computed exchange rate (`1 from = X to`).
+ */
+function computePoe2TickerRate (apiPayload, fromName, toName) {
+  const nameById = new Map([
+    ...(apiPayload.core?.items ?? []),
+    ...(apiPayload.items ?? [])
+  ].map(i => [i.id, i.name]))
+
+  const valueByName = new Map()
+  for (const line of apiPayload.lines ?? []) {
+    const name = nameById.get(line.id) ?? line.id
+    valueByName.set(name, line.primaryValue ?? 0)
+  }
+
+  const fromVal = valueByName.get(fromName)
+  const toVal = valueByName.get(toName)
+  if (fromVal == null || toVal == null || toVal <= 0) return undefined
+  return fromVal / toVal
+}
+
+test('poe.ninja PoE 2 currency ticker resolves core.items and computes Divine/Chaos -> Exalted accurately', () => {
+  const samplePayload = {
+    core: {
+      items: [
+        { id: 'divine', name: 'Divine Orb' },
+        { id: 'exalted', name: 'Exalted Orb' },
+        { id: 'chaos', name: 'Chaos Orb' }
+      ]
+    },
+    items: [
+      { id: 'alch', name: 'Orb of Alchemy' }
+    ],
+    lines: [
+      { id: 'divine', primaryValue: 1 },
+      { id: 'chaos', primaryValue: 0.03 },
+      { id: 'exalted', primaryValue: 0.004 },
+      { id: 'alch', primaryValue: 0.002 }
+    ]
+  }
+
+  const divToEx = computePoe2TickerRate(samplePayload, 'Divine Orb', 'Exalted Orb')
+  const chaosToEx = computePoe2TickerRate(samplePayload, 'Chaos Orb', 'Exalted Orb')
+  const alchToEx = computePoe2TickerRate(samplePayload, 'Orb of Alchemy', 'Exalted Orb')
+
+  assert.strictEqual(divToEx, 250)
+  assert.strictEqual(chaosToEx, 7.5)
+  assert.strictEqual(alchToEx, 0.5)
+})
+
+test('poe2 elemental weapon damage lines parse average values cleanly', () => {
+  const lines = [
+    'Physical Damage: 33-49',
+    'Lightning Damage: 3-60 (lightning)',
+    'Fire Damage: 10-20 (fire)'
+  ]
+  const prefixes = ['Fire Damage: ', 'Cold Damage: ', 'Lightning Damage: ']
+  let totalEle = 0
+  for (const line of lines) {
+    for (const prefix of prefixes) {
+      if (line.startsWith(prefix)) {
+        const [min, max] = line.slice(prefix.length).split('-').map(s => parseInt(s, 10))
+        totalEle += (min + max) / 2
+      }
+    }
+  }
+  assert.strictEqual(totalEle, 46.5)
+})
+
+test('poe2 pseudo stat ref matching tolerates missing leading plus sign', () => {
+  const matches = (ruleRef, statRef) => ruleRef === statRef || ruleRef.replace(/^\+/, '') === statRef
+
+  assert.strictEqual(matches('+#% to Cold Resistance', '#% to Cold Resistance'), true)
+  assert.strictEqual(matches('+#% total Elemental Resistance', '#% total Elemental Resistance'), true)
+  assert.strictEqual(matches('+# to maximum Life', '+# to maximum Life'), true)
+  assert.strictEqual(matches('+# to maximum Life', '# to maximum Mana'), false)
+})

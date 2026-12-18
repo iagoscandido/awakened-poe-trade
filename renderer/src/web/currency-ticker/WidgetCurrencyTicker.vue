@@ -11,6 +11,13 @@
           <span class="font-semibold text-white">{{ entry.rateText }}</span>
           <img v-if="entry.toIcon" :src="entry.toIcon" :alt="entry.to" class="w-4 h-4">
           <span v-else class="text-xs">{{ entry.toShort }}</span>
+          <span v-if="showTrend && entry.trendText"
+            class="text-xs ml-0.5"
+            :class="entry.trendDir > 0 ? 'text-green-400' : entry.trendDir < 0 ? 'text-red-400' : 'text-gray-400'">
+            <i v-if="entry.trendDir > 0" class="fas fa-caret-up mr-0.5"></i>
+            <i v-else-if="entry.trendDir < 0" class="fas fa-caret-down mr-0.5"></i>
+            {{ entry.trendText }}
+          </span>
         </div>
       </div>
     </div>
@@ -50,6 +57,32 @@ function resolvePrimaryValue (
   return undefined
 }
 
+/**
+ * Extracts the latest non-null 7-day percentage change from a poe.ninja sparkline array.
+ * @param graph - Array of daily percentage points from poe.ninja.
+ * @returns Latest percentage change, or `0` when unavailable.
+ */
+function latestGraphChange (graph?: Array<number | null>): number {
+  if (!graph) return 0
+  for (let i = graph.length - 1; i >= 0; i--) {
+    if (graph[i] != null) return graph[i]!
+  }
+  return 0
+}
+
+/**
+ * Computes the relative 7-day percentage change for `1 from -> to`.
+ * @param fromChange - 7-day % change of `from` vs poe.ninja primary unit.
+ * @param toChange - 7-day % change of `to` vs poe.ninja primary unit.
+ * @returns Rounded integer percentage change, or `undefined` if denominator is invalid.
+ */
+function computeRelative7dChange (fromChange: number, toChange: number): number | undefined {
+  const denom = 1 + (toChange / 100)
+  if (denom <= 0) return undefined
+  const rel = (((1 + (fromChange / 100)) / denom) - 1) * 100
+  return Math.round(rel)
+}
+
 export default defineComponent({
   widget: {
     type: 'currency-ticker',
@@ -74,6 +107,7 @@ export default defineComponent({
         y: 2
       }
       props.config.orientation = 'horizontal'
+      props.config.showTrend = true
       props.config.pairs = defaultPairsForGame(AppConfig().game)
       wm.show(props.config.wmId)
     }
@@ -97,6 +131,12 @@ export default defineComponent({
           ? fromVal / toVal
           : undefined
 
+        const fromEntry = findPriceByQuery({ ns: 'ITEM', name: pair.from, variant: undefined })
+        const toEntry = findPriceByQuery({ ns: 'ITEM', name: pair.to, variant: undefined })
+        const trendPct = (rate != null)
+          ? computeRelative7dChange(latestGraphChange(fromEntry?.graph), latestGraphChange(toEntry?.graph))
+          : undefined
+
         const fromKey = CURRENCY_KEY_BY_NAME[pair.from]
         const toKey = CURRENCY_KEY_BY_NAME[pair.to]
 
@@ -107,12 +147,16 @@ export default defineComponent({
           toShort: pair.to.replace(' Orb', ''),
           fromIcon: fromKey ? adapter.getCurrencyIcon(fromKey) : undefined,
           toIcon: toKey ? adapter.getCurrencyIcon(toKey) : undefined,
-          rateText: (rate != null) ? displayRounding(rate) : (loading && !hasRate ? '...' : '?')
+          rateText: (rate != null) ? displayRounding(rate) : (loading && !hasRate ? '...' : '?'),
+          trendDir: (trendPct == null) ? 0 : Math.sign(trendPct),
+          trendText: (trendPct == null) ? '' : `${trendPct > 0 ? '+' : ''}${trendPct}%`
         }
       })
     })
 
-    return { rates }
+    const showTrend = computed(() => props.config.showTrend !== false)
+
+    return { rates, showTrend }
   }
 })
 </script>

@@ -83,3 +83,13 @@ test('poe2 pseudo stat ref matching tolerates missing leading plus sign', () => 
   assert.strictEqual(matches('+# to maximum Life', '+# to maximum Life'), true)
   assert.strictEqual(matches('+# to maximum Life', '# to maximum Mana'), false)
 })
+
+test('poe2 currency ticker 7-day relative trend calculation handles rise and drop', () => {
+  const computeRel = (fromPct, toPct) => Math.round((((1 + fromPct / 100) / (1 + toPct / 100)) - 1) * 100)
+  // Divine stable (0%), Exalted dropped -20% vs Divine -> 1 Divine buys +25% more Exalted
+  assert.strictEqual(computeRel(0, -20), 25)
+  // Chaos dropped -10%, Exalted stable (0%) -> 1 Chaos buys -10% Exalted
+  assert.strictEqual(computeRel(-10, 0), -10)
+  // Both moved +15% -> relative change is 0%
+  assert.strictEqual(computeRel(15, 15), 0)
+})

@@ -7,6 +7,7 @@
         <ui-radio v-model="configWidget.orientation" value="vertical">Vertical</ui-radio>
       </div>
     </div>
+    <ui-checkbox class="mb-4" v-model="showTrend">Show 7-day trend (%)</ui-checkbox>
     <div class="mb-2">Exchange Pairs</div>
     <div class="flex flex-col gap-2 mb-3">
       <div v-for="(pair, idx) in configWidget.pairs" :key="idx" class="flex items-center gap-2">
@@ -28,16 +29,22 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue'
+import { defineComponent, computed } from 'vue'
 import UiRadio from '@/web/ui/UiRadio.vue'
+import UiCheckbox from '@/web/ui/UiCheckbox.vue'
 import { configProp } from '../settings/utils'
 import { ICurrencyTickerWidget, TICKER_CURRENCIES } from './widget'
 
 export default defineComponent({
   name: 'Currency Ticker',
-  components: { UiRadio },
+  components: { UiRadio, UiCheckbox },
   props: configProp<ICurrencyTickerWidget>(),
   setup (props) {
+    const showTrend = computed<boolean>({
+      get () { return props.configWidget.showTrend !== false },
+      set (val) { props.configWidget.showTrend = val }
+    })
+
     function addPair () {
       props.configWidget.pairs.push({ from: 'Divine Orb', to: 'Exalted Orb' })
     }
@@ -47,6 +54,7 @@ export default defineComponent({
     }
 
     return {
+      showTrend,
       currencies: TICKER_CURRENCIES,
       addPair,
       removePair

@@ -15,6 +15,7 @@ export interface ICurrencyPair {
 export interface ICurrencyTickerWidget extends Widget {
   anchor: Anchor
   orientation: 'horizontal' | 'vertical'
+  showTrend?: boolean
   pairs: ICurrencyPair[]
 }
 

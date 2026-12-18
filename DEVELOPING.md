@@ -26,6 +26,15 @@ npm ci
 npm run dev
 ```
 
+# How to test
+
+```shell
+cd renderer
+npm test
+# Or in watch mode during development:
+npm run test:watch
+```
+
 # How to build
 
 ```shell

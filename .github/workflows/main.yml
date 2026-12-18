@@ -34,12 +34,23 @@ jobs:
       working-directory: ./renderer
     - run: npm run build
       working-directory: ./renderer
-    - run: node --test renderer/src/parser/poe2-fixtures.test.mjs renderer/src/games/poe2/poe2.test.mjs
+    - run: npm test
+      working-directory: ./renderer
     - uses: actions/upload-artifact@v7
       with:
         name: renderer-dist
         path: ./renderer/dist
         retention-days: 1
+
+  main-check:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-node@v6
+    - run: npm ci
+      working-directory: ./main
+    - run: npm run build
+      working-directory: ./main
 
   package:
     needs: renderer

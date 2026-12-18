@@ -111,6 +111,7 @@ export async function loadPoe2NinjaPrices (
         core?: IPoe2NinjaCore
         lines?: Array<{
           name: string
+          baseType?: string
           variant?: string
           corrupted?: boolean
           primaryValue?: number
@@ -120,12 +121,17 @@ export async function loadPoe2NinjaPrices (
       }
       const lines = (data.lines ?? [])
         .filter(line => !line.corrupted)
-        .map(line => JSON.stringify({
-          name: line.name,
-          variant: line.variant,
-          chaos: normalizePoe2PrimaryValue(line.primaryValue, data.core),
-          graph: line.sparkLine?.data ?? line.sparkline?.data ?? []
-        }))
+        .map(line => {
+          const resolvedVariant = ns === 'UNIQUE'
+            ? (line.variant ?? (type === 'UniqueFlasks' ? undefined : type === 'UniqueSanctumRelics' ? 'Relic' : line.baseType))
+            : line.variant
+          return JSON.stringify({
+            name: line.name,
+            variant: resolvedVariant,
+            chaos: normalizePoe2PrimaryValue(line.primaryValue, data.core),
+            graph: line.sparkLine?.data ?? line.sparkline?.data ?? []
+          })
+        })
         .join('\n')
       return lines.length ? { ns, url, lines } : null
     } catch {

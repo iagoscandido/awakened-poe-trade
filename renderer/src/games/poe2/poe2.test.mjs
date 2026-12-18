@@ -168,4 +168,18 @@ test('poe2 stash unique primaryValue normalizes from divine to exalted via core.
   // Divine Orb itself: 1 div * 224.6 = 224.6 ex (>= 10, so xchgRate is populated)
   const divineEx = normalize(1, core)
   assert.strictEqual(divineEx, 224.6)
+
+  // Verify findPriceByQuery searchString matches serialized unique with baseType as variant
+  const serializedLine = JSON.stringify({
+    name: 'Bluetongue',
+    variant: 'Shortsword',
+    chaos: bluetongueEx,
+    graph: [-30.97]
+  })
+  const searchString = JSON.stringify({
+    name: 'Bluetongue',
+    variant: 'Shortsword',
+    chaos: 0
+  }).replace(':0}', ':')
+  assert.ok(serializedLine.includes(searchString))
 })

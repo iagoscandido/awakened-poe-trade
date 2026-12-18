@@ -10,6 +10,7 @@
     </div>
     <div id="price-window" class="layout-column shrink-0 text-gray-200 pointer-events-auto" style="width: 28.75rem;">
       <AppTitleBar @close="closePriceCheck" @click="openLeagueSelection" :title="title">
+        <span v-if="isPoe2" class="bg-amber-700 text-white text-xs rounded px-1.5 mr-1 font-sans">PoE 2</span>
         <ui-popover v-if="stableOrbCost" trigger="click" boundary="#price-window">
           <template #target>
             <button><i class="fas fa-exchange-alt" /> {{ stableOrbCost }}</button>
@@ -17,7 +18,7 @@
           <template #content>
             <item-quick-price class="text-base"
               :price="{ min: stableOrbCost, max: stableOrbCost, currency: 'chaos' }"
-              item-img="/images/divine.png"
+              :item-img="divineCurrencyIcon"
             />
             <div v-for="i in 9" :key="i">
               <div class="pl-1">{{ i / 10 }} div ⇒ {{ Math.round(stableOrbCost * i / 10) }} c</div>
@@ -78,6 +79,7 @@ import { MainProcess, Host } from '@/web/background/IPC'
 import { usePoeninja } from '../background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from '@/parser'
 import RelatedItems from './related-items/RelatedItems.vue'
 import RateLimiterState from './trade/RateLimiterState.vue'
@@ -278,6 +280,8 @@ export default defineComponent({
 
     return {
       t,
+      isPoe2: computed(() => AppConfig().game === 'poe2'),
+      divineCurrencyIcon: computed(() => getGameAdapter(AppConfig().game).divineCurrencyIcon),
       clickPosition,
       isBrowserShown,
       iframeEl,

@@ -29,6 +29,8 @@ export interface ParsedItem {
   armourES?: number
   armourWARD?: number
   armourBLOCK?: number
+  spirit?: number
+  waystoneTier?: number
   basePercentile?: number
   weaponCRIT?: number
   weaponAS?: number

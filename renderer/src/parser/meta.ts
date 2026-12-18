@@ -55,7 +55,19 @@ export enum ItemCategory {
   UpperLimbViscera = 'Upper Limb Viscera',
   LowerLimbViscera = 'Lower Limb Viscera',
   HeadViscera = 'Head Viscera',
-  TorsoViscera = 'Torso Viscera'
+  TorsoViscera = 'Torso Viscera',
+  // Path of Exile 2 categories
+  Crossbow = 'Crossbow',
+  Focus = 'Focus',
+  Quarterstaff = 'Quarterstaff',
+  Spear = 'Spear',
+  Flail = 'Flail',
+  Buckler = 'Buckler',
+  Waystone = 'Waystone',
+  Tablet = 'Tablet',
+  Socketable = 'Socketable',
+  Omen = 'Omen',
+  SoulCore = 'Soul Core'
 }
 
 export const WEAPON_ONE_HANDED_MELEE = new Set([
@@ -65,7 +77,9 @@ export const WEAPON_ONE_HANDED_MELEE = new Set([
   ItemCategory.Claw,
   ItemCategory.Dagger,
   ItemCategory.RuneDagger,
-  ItemCategory.Sceptre
+  ItemCategory.Sceptre,
+  ItemCategory.Spear,
+  ItemCategory.Flail
 ])
 
 export const WEAPON_ONE_HANDED = new Set([
@@ -78,12 +92,14 @@ export const WEAPONE_TWO_HANDED_MELEE = new Set([
   ItemCategory.TwoHandedMace,
   ItemCategory.TwoHandedSword,
   ItemCategory.Staff,
-  ItemCategory.Warstaff
+  ItemCategory.Warstaff,
+  ItemCategory.Quarterstaff
 ])
 
 export const WEAPON = new Set([
   ItemCategory.FishingRod,
   ItemCategory.Bow,
+  ItemCategory.Crossbow,
   ...WEAPON_ONE_HANDED,
   ...WEAPONE_TWO_HANDED_MELEE
 ])
@@ -93,7 +109,9 @@ export const ARMOUR = new Set([
   ItemCategory.Boots,
   ItemCategory.Gloves,
   ItemCategory.Helmet,
-  ItemCategory.Shield
+  ItemCategory.Shield,
+  ItemCategory.Focus,
+  ItemCategory.Buckler
 ])
 
 export const JEWELLERY = new Set([
@@ -124,5 +142,6 @@ export const CONSUMABLE_CRAFTABLE_ITEM = new Set([
   ItemCategory.Invitation,
   ItemCategory.MemoryLine,
   ItemCategory.ExpeditionLogbook,
-  ItemCategory.Chart
+  ItemCategory.Chart,
+  ItemCategory.Waystone
 ])

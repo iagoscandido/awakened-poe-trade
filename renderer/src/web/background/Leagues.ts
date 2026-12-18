@@ -1,27 +1,16 @@
 import { computed, shallowRef, readonly } from 'vue'
 import { createGlobalState } from '@vueuse/core'
 import { AppConfig, poeWebApi } from '@/web/Config'
+import { getGameAdapter, type IGameLeague } from '@/games'
 import { Host } from './IPC'
 
 // pc-ggg, pc-garena
 export const PERMANENT_SC = ['Standard', '標準模式']
-const PERMANENT_HC = ['Hardcore', '專家模式']
-
-interface ApiLeague {
-  id: string
-  event?: boolean
-  rules: Array<{ id: string }>
-}
-
-interface League {
-  id: string
-  isPopular: boolean
-}
 
 export const useLeagues = createGlobalState(() => {
   const isLoading = shallowRef(false)
   const error = shallowRef<string | null>(null)
-  const tradeLeagues = shallowRef<League[]>([])
+  const tradeLeagues = shallowRef<IGameLeague[]>([])
 
   const selectedId = computed<string | undefined>({
     get () {
@@ -50,18 +39,11 @@ export const useLeagues = createGlobalState(() => {
     error.value = null
 
     try {
-      const response = await Host.proxy(`${poeWebApi()}/api/leagues?type=main&realm=pc`)
+      const adapter = getGameAdapter(AppConfig().game)
+      const response = await Host.proxy(adapter.getLeaguesUrl(poeWebApi()))
       if (!response.ok) throw new Error(JSON.stringify(Object.fromEntries(response.headers)))
-      const leagues: ApiLeague[] = await response.json()
-
-      tradeLeagues.value = leagues
-        .filter(league =>
-          !PERMANENT_HC.includes(league.id) &&
-          !league.rules.some(rule => rule.id === 'NoParties' ||
-            (rule.id === 'HardMode' && !league.event)))
-        .map(league => {
-          return { id: league.id, isPopular: true }
-        })
+      const rawData = await response.json()
+      tradeLeagues.value = adapter.parseLeaguesResponse(rawData)
 
       const leagueIsAlive = tradeLeagues.value.some(league => league.id === selectedId.value)
       if (!leagueIsAlive && !isPrivateLeague(selectedId.value ?? '')) {

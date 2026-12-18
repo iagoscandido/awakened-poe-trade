@@ -7,6 +7,8 @@ import { ModifierType } from '@/parser/modifiers'
 import { BaseType, ITEM_BY_REF } from '@/assets/data'
 import { CATEGORY_TO_TRADE_ID } from '../trade/pathofexile-trade'
 import { PERMANENT_SC } from '../../background/Leagues'
+import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 
 export const SPECIAL_SUPPORT_GEM = ['Empower Support', 'Enlighten Support', 'Enhance Support']
 
@@ -46,7 +48,7 @@ export function createFilters (
     item.rarity !== ItemRarity.Unique
   ) {
     if (!opts.currency) {
-      filters.trade.currency = 'chaos_divine'
+      filters.trade.currency = getGameAdapter(AppConfig().game).defaultTradeCurrency
     }
     if (
       item.info.refName !== 'Mercenary Warrant' &&

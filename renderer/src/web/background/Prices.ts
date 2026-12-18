@@ -1,6 +1,8 @@
 import { shallowRef, watch, readonly } from 'vue'
 import { createGlobalState } from '@vueuse/core'
 import { Host } from '@/web/background/IPC'
+import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { useLeagues } from './Leagues'
 
 interface NinjaDenseInfo {
@@ -51,14 +53,39 @@ export const usePoeninja = createGlobalState(() => {
     try {
       isLoading.value = true
       downloadController = new AbortController()
-      const response = await Host.proxy(`poe.ninja/poe1/api/economy/current/dense/overviews?league=${league.id}&language=en`, {
-        signal: downloadController.signal
-      })
-      const jsonBlob = await response.text()
-
-      PRICES_DB = splitJsonBlob(jsonBlob)
+      const adapter = getGameAdapter(AppConfig().game)
+      if (adapter.id === 'poe2') {
+        const response = await Host.proxy(adapter.getPoeNinjaExchangeOverviewUrl(league.id, 'Currency'), {
+          signal: downloadController.signal
+        })
+        if (response.ok) {
+          const data = await response.json() as {
+            items?: Array<{ id: string, name: string }>
+            lines?: Array<{ id: string, primaryValue?: number, sparkline?: { data?: Array<number | null> } }>
+          }
+          const nameById = new Map((data.items ?? []).map(i => [i.id, i.name]))
+          const normalized = (data.lines ?? [])
+            .map(line => {
+              const name = nameById.get(line.id) ?? line.id
+              return JSON.stringify({
+                name,
+                variant: undefined,
+                chaos: line.primaryValue ?? 0,
+                graph: line.sparkline?.data ?? []
+              })
+            })
+            .join('\n')
+          PRICES_DB = [{ ns: 'ITEM', url: 'currency', lines: normalized }]
+        }
+      } else {
+        const response = await Host.proxy(adapter.getPoeNinjaOverviewUrl(league.id), {
+          signal: downloadController.signal
+        })
+        const jsonBlob = await response.text()
+        PRICES_DB = splitJsonBlob(jsonBlob)
+      }
       const divine = findPriceByQuery({ ns: 'ITEM', name: 'Divine Orb', variant: undefined })
-      if (divine && divine.chaos >= 30) {
+      if (divine && divine.chaos >= 10) {
         xchgRate.value = divine.chaos
       }
       lastUpdateTime = Date.now()
@@ -104,9 +131,10 @@ export const usePoeninja = createGlobalState(() => {
 
       const info: NinjaDenseInfo = JSON.parse(lines.slice(startPos, endPos + 1))
 
+      const adapter = getGameAdapter(AppConfig().game)
       return {
         ...info,
-        url: `https://poe.ninja/poe1/economy/${selectedLeagueToUrl()}/${url}/${denseInfoToDetailsId(info)}`
+        url: adapter.getPoeNinjaWebUrl(selectedLeagueToUrl(), url, denseInfoToDetailsId(info))
       }
     }
     return null

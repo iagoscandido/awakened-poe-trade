@@ -11,12 +11,12 @@
         <div v-else class="flex items-center">
           <button class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgChaos' ? 'transparent' : undefined }"
             @click="selectedCurr = 'xchgChaos'">
-            <img src="/images/chaos.png" :class="$style.currencyIcon">
+            <img :src="primaryCurrencyIcon" :class="$style.currencyIcon">
             <span>{{ result.xchgChaos.listed.value?.total ?? '?' }}</span>
           </button>
           <button class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgStable' ? 'transparent' : undefined }"
             @click="selectedCurr = 'xchgStable'">
-            <img src="/images/divine.png" :class="$style.currencyIcon">
+            <img :src="divineCurrencyIcon" :class="$style.currencyIcon">
             <span>{{ result.xchgStable.listed.value?.total ?? '?' }}</span>
           </button>
           <span class="ml-1"><online-filter :filters="filters" api="bulk" /></span>
@@ -33,7 +33,7 @@
               <div class="px-2">{{ t(':price') }}</div>
             </th>
             <th :class="$style.tableHeading">
-              <div class="pl-1 pr-2 flex text-xs" style="line-height: 1.3125rem;"><span class="w-8 inline-block text-right -ml-px mr-px">{{ (selectedCurr === 'xchgChaos') ? 'chaos' : 'div' }}</span><span>{{ '\u2009' }}/{{ '\u2009' }}</span><span class="w-8 inline-block">{{ t(':bulk') }}</span></div>
+              <div class="pl-1 pr-2 flex text-xs" style="line-height: 1.3125rem;"><span class="w-8 inline-block text-right -ml-px mr-px">{{ (selectedCurr === 'xchgChaos') ? primaryCurrencyLabel : 'div' }}</span><span>{{ '\u2009' }}/{{ '\u2009' }}</span><span class="w-8 inline-block">{{ t(':bulk') }}</span></div>
             </th>
             <th :class="$style.tableHeading">
               <div class="px-1">{{ t(':stock') }}</div>
@@ -102,6 +102,7 @@ import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import { BulkSearch, execBulkSearch, createTradeRequest, PricingResult } from './pathofexile-bulk'
 import { getTradeEndpoint } from './common'
 import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { usePoeninja } from '@/web/background/Prices'
 import { useLeagues } from '@/web/background/Leagues'
 import { getDetailsId } from '../trends/getDetailsId'
@@ -133,18 +134,20 @@ function useBulkApi () {
       const _searchId = searchId
 
       // override, because at league start many players set wrong price, and this breaks optimistic search
-      const have = (item.info.refName === 'Chaos Orb')
+      const primaryCurr = getGameAdapter(AppConfig().game).primaryCurrencyId
+      const primaryRefName = (primaryCurr === 'exalted') ? 'Exalted Orb' : 'Chaos Orb'
+      const have = (item.info.refName === primaryRefName)
         ? ['divine']
         : (item.info.refName === 'Divine Orb')
-            ? ['chaos']
-            : ['divine', 'chaos']
+            ? [primaryCurr]
+            : ['divine', primaryCurr]
 
       const optimisticSearch = await execBulkSearch(
         item, filters, have, { accountName: AppConfig().accountName })
       if (_searchId === searchId) {
         result.value = {
           xchgStable: getResultsByHave(item, filters, optimisticSearch, 'divine'),
-          xchgChaos: getResultsByHave(item, filters, optimisticSearch, 'chaos')
+          xchgChaos: getResultsByHave(item, filters, optimisticSearch, primaryCurr)
         }
       }
     } catch (err) {
@@ -156,7 +159,7 @@ function useBulkApi () {
     item: ParsedItem,
     filters: ItemFilters,
     preloaded: Array<BulkSearch | null>,
-    have: 'divine' | 'chaos'
+    have: 'divine' | 'chaos' | 'exalted'
   ) {
     const _result = shallowRef(
       preloaded.some(res => res?.haveTag === have)
@@ -314,16 +317,24 @@ export default defineComponent({
     })
 
     function makeTradeLink (_have?: string[]) {
-      const have = _have ?? ((selectedCurr.value === 'xchgStable') ? ['divine'] : ['chaos'])
+      const primaryCurr = getGameAdapter(AppConfig().game).primaryCurrencyId
+      const have = _have ?? ((selectedCurr.value === 'xchgStable') ? ['divine'] : [primaryCurr])
       const httpPostBody = createTradeRequest(props.filters, props.item, have)
       const httpGetQuery = { exchange: httpPostBody.query }
-      return `https://${getTradeEndpoint()}/trade/exchange/${props.filters.trade.league}?q=${JSON.stringify(httpGetQuery)}`
+      return getGameAdapter(AppConfig().game).getTradeExchangeWebUrl(
+        getTradeEndpoint(),
+        props.filters.trade.league,
+        JSON.stringify(httpGetQuery)
+      )
     }
 
     const { t } = useI18nNs('trade_result')
 
     return {
       t,
+      primaryCurrencyIcon: computed(() => getGameAdapter(AppConfig().game).primaryCurrencyIcon),
+      divineCurrencyIcon: computed(() => getGameAdapter(AppConfig().game).divineCurrencyIcon),
+      primaryCurrencyLabel: computed(() => getGameAdapter(AppConfig().game).primaryCurrencyLabel),
       error,
       result,
       selectedResults,

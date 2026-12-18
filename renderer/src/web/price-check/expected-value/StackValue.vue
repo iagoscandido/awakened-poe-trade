@@ -14,6 +14,8 @@
 import { defineComponent, PropType, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePoeninja, displayRounding } from '@/web/background/Prices'
+import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { getDetailsId } from '../trends/getDetailsId'
 import { ParsedItem } from '@/parser'
 import { ItemFilters } from '../filters/interfaces'
@@ -39,7 +41,10 @@ export default defineComponent({
         ? { min: n * one.chaos, max: n * one.chaos, currency: 'chaos' as const }
         : autoCurrency(n * one.chaos)
 
-      return `${displayRounding(price.min)} ${price.currency}`
+      const label = (price.currency === 'chaos')
+        ? getGameAdapter(AppConfig().game).primaryCurrencyLabel
+        : price.currency
+      return `${displayRounding(price.min)} ${label}`
     }
 
     const { t } = useI18n()

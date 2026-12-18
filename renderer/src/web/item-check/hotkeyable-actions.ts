@@ -1,5 +1,6 @@
 import { Host } from '@/web/background/IPC'
 import { AppConfig, Config } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { ParsedItem, parseClipboard } from '@/parser'
 
 const POEDB_LANGS: Record<Config['language'], string> = {
@@ -28,15 +29,18 @@ export function registerActions () {
 }
 
 export function openWiki (item: ParsedItem) {
-  window.open(`https://www.poewiki.net/wiki/${item.info.refName}`)
+  const { wikiHost } = getGameAdapter(AppConfig().game)
+  window.open(`https://${wikiHost}/wiki/${item.info.refName}`)
 }
 export function openPoedb (item: ParsedItem) {
+  const { poedbHost } = getGameAdapter(AppConfig().game)
   const slug = encodeURIComponent(item.info.refName.replaceAll("'", '').replaceAll(' ', '_'))
-  window.open(`https://poedb.tw/${POEDB_LANGS[AppConfig().language]}/${slug}`)
+  window.open(`https://${poedbHost}/${POEDB_LANGS[AppConfig().language]}/${slug}`)
 }
 export function openCoE (item: ParsedItem) {
+  const { craftOfExileGame } = getGameAdapter(AppConfig().game)
   const encodedClipboard = encodeURIComponent(item.rawText)
-  window.open(`https://craftofexile.com/?game=poe1&eimport=${encodedClipboard}`)
+  window.open(`https://craftofexile.com/?game=${craftOfExileGame}&eimport=${encodedClipboard}`)
 }
 
 export function findSimilarItems (item: ParsedItem) {

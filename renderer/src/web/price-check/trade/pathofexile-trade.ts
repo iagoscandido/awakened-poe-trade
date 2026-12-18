@@ -8,6 +8,8 @@ import { stat, STAT_BY_REF_V2, pseudoStatByRef } from '@/assets/data'
 import { decodeFamilyFromSource as decodeMercenarySupports, SearchMode as MercSearchMode } from '../filters/pseudo/mercenary'
 import { RateLimiter } from './RateLimiter'
 import { ModifierType } from '@/parser/modifiers'
+import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { Cache } from './Cache'
 
 export const CATEGORY_TO_TRADE_ID = new Map([
@@ -56,7 +58,19 @@ export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.HeadViscera, 'viscera.head'],
   [ItemCategory.TorsoViscera, 'viscera.body'],
   [ItemCategory.LowerLimbViscera, 'viscera.leg'],
-  [ItemCategory.UpperLimbViscera, 'viscera.arm']
+  [ItemCategory.UpperLimbViscera, 'viscera.arm'],
+  // Path of Exile 2 categories
+  [ItemCategory.Crossbow, 'weapon.crossbow'],
+  [ItemCategory.Focus, 'armour.focus'],
+  [ItemCategory.Quarterstaff, 'weapon.warstaff'],
+  [ItemCategory.Spear, 'weapon.spear'],
+  [ItemCategory.Flail, 'weapon.flail'],
+  [ItemCategory.Buckler, 'armour.buckler'],
+  [ItemCategory.Waystone, 'map.waystone'],
+  [ItemCategory.Tablet, 'map.tablet'],
+  [ItemCategory.Socketable, 'currency.rune'],
+  [ItemCategory.Omen, 'currency.omen'],
+  [ItemCategory.SoulCore, 'currency.soulcore']
 ])
 
 const TOTAL_MODS_TEXT = {
@@ -289,7 +303,7 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
   }
   const { query } = body
 
-  if (filters.trade.currency) {
+  if (filters.trade.currency && getGameAdapter(AppConfig().game).shouldSendCurrencyOption(filters.trade.currency)) {
     propSet(query.filters, 'trade_filters.filters.price.option', filters.trade.currency)
   }
 
@@ -350,7 +364,8 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
   if (filters.imbuedGem?.disabled) {
     propSet(query.filters, 'misc_filters.filters.gem_imbued.option', String(false))
   }
-  if (filters.split?.disabled) {
+  const adapter = getGameAdapter(AppConfig().game)
+  if (filters.split?.disabled && adapter.supportsSplitFilter) {
     propSet(query.filters, 'misc_filters.filters.split.option', String(false))
   }
   if (filters.foulborn?.value === false) {
@@ -363,7 +378,7 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
     propSet(query.filters, 'misc_filters.filters.mirrored.option', String(false))
   }
   if (filters.notCatalysed && !filters.notCatalysed.disabled) {
-    propSet(query.filters, 'misc_filters.filters.quality.max', 0)
+    propSet(query.filters, `${adapter.ilvlAndQualityFilterGroup}.filters.quality.max`, 0)
   }
 
   if (filters.gemLevel && !filters.gemLevel.disabled) {
@@ -371,13 +386,13 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
   }
 
   if (filters.quality && !filters.quality.disabled) {
-    propSet(query.filters, 'misc_filters.filters.quality.min', filters.quality.value)
+    propSet(query.filters, `${adapter.ilvlAndQualityFilterGroup}.filters.quality.min`, filters.quality.value)
   }
 
   if (filters.itemLevel && !filters.itemLevel.disabled) {
-    propSet(query.filters, 'misc_filters.filters.ilvl.min', filters.itemLevel.value)
+    propSet(query.filters, `${adapter.ilvlAndQualityFilterGroup}.filters.ilvl.min`, filters.itemLevel.value)
     if (filters.itemLevel.max) {
-      propSet(query.filters, 'misc_filters.filters.ilvl.max', filters.itemLevel.max)
+      propSet(query.filters, `${adapter.ilvlAndQualityFilterGroup}.filters.ilvl.max`, filters.itemLevel.max)
     }
   }
 
@@ -398,7 +413,7 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
     propSet(query.filters, 'map_filters.filters.map_tier.max', filters.mapTier.value)
   }
 
-  if (filters.mapBlighted) {
+  if (filters.mapBlighted && getGameAdapter(AppConfig().game).supportsBlightedMaps) {
     if (filters.mapBlighted.value === 'Blighted') {
       propSet(query.filters, 'map_filters.filters.map_blighted.option', String(true))
     } else if (filters.mapBlighted.value === 'Blight-ravaged') {
@@ -418,9 +433,9 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
   }
 
   if (filters.areaLevel && !filters.areaLevel.disabled) {
-    propSet(query.filters, 'map_filters.filters.area_level.min', filters.areaLevel.value)
+    propSet(query.filters, `${adapter.areaLevelFilterGroup}.filters.area_level.min`, filters.areaLevel.value)
     if (filters.areaLevel.max) {
-      propSet(query.filters, 'map_filters.filters.area_level.max', filters.areaLevel.max)
+      propSet(query.filters, `${adapter.areaLevelFilterGroup}.filters.area_level.max`, filters.areaLevel.max)
     }
   }
 
@@ -428,6 +443,7 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
     propSet(query.filters, 'sentinel_filters.filters.sentinel_durability.min', filters.sentinelCharge.value)
   }
 
+  const { armourFilterGroup, weaponFilterGroup } = adapter
   for (const stat of stats) {
     if (stat.group || !stat.tradeId[0].startsWith('item.')) continue
 
@@ -464,52 +480,52 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
     const input = stat.roll!
     switch (stat.tradeId[0] as InternalTradeId) {
       case 'item.base_percentile':
-        propSet(query.filters, 'armour_filters.filters.base_defence_percentile.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.base_defence_percentile.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.base_defence_percentile.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.base_defence_percentile.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.memory_strands':
         propSet(query.filters, 'misc_filters.filters.memory_level.min', typeof input.min === 'number' ? input.min : undefined)
         propSet(query.filters, 'misc_filters.filters.memory_level.max', typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.armour':
-        propSet(query.filters, 'armour_filters.filters.ar.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.ar.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.ar.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.ar.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.evasion_rating':
-        propSet(query.filters, 'armour_filters.filters.ev.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.ev.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.ev.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.ev.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.energy_shield':
-        propSet(query.filters, 'armour_filters.filters.es.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.es.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.es.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.es.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.ward':
-        propSet(query.filters, 'armour_filters.filters.ward.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.ward.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.ward.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.ward.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.block':
-        propSet(query.filters, 'armour_filters.filters.block.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.block.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.block.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${armourFilterGroup}.filters.block.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.total_dps':
-        propSet(query.filters, 'weapon_filters.filters.dps.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.dps.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.dps.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.dps.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.physical_dps':
-        propSet(query.filters, 'weapon_filters.filters.pdps.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.pdps.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.pdps.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.pdps.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.elemental_dps':
-        propSet(query.filters, 'weapon_filters.filters.edps.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.edps.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.edps.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.edps.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.crit':
-        propSet(query.filters, 'weapon_filters.filters.crit.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.crit.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.crit.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.crit.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.aps':
-        propSet(query.filters, 'weapon_filters.filters.aps.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.aps.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.aps.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${weaponFilterGroup}.filters.aps.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.map_item_quantity':
         propSet(query.filters, 'map_filters.filters.map_iiq.min', typeof input.min === 'number' ? input.min : undefined)
@@ -793,7 +809,9 @@ export async function requestTradeResultList (body: TradeRequest, leagueId: stri
 
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.SEARCH)
 
-    const response = await Host.proxy(`${getTradeEndpoint()}/api/trade/search/${leagueId}`, {
+    const searchUrl = getGameAdapter(AppConfig().game).getTradeSearchApiUrl(getTradeEndpoint(), leagueId)
+
+    const response = await Host.proxy(searchUrl, {
       method: 'POST',
       headers: {
         'Accept': 'application/json',
@@ -805,6 +823,10 @@ export async function requestTradeResultList (body: TradeRequest, leagueId: stri
 
     const _data = await response.json() as TradeResponse<SearchResult>
     if (_data.error) {
+      Host.sendEvent({
+        name: 'CLIENT->MAIN::log-entry',
+        payload: { message: `error [TradeAPI] ${_data.error.message} | query=${JSON.stringify(body)}` }
+      })
       throw new Error(_data.error.message)
     } else {
       data = _data
@@ -826,7 +848,9 @@ export async function requestResults (
   if (!data) {
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.FETCH)
 
-    const response = await Host.proxy(`${getTradeEndpoint()}/api/trade/fetch/${resultIds.join(',')}?query=${queryId}`)
+    const fetchUrl = getGameAdapter(AppConfig().game).getTradeFetchApiUrl(getTradeEndpoint(), resultIds, queryId)
+
+    const response = await Host.proxy(fetchUrl)
     adjustRateLimits(RATE_LIMIT_RULES.FETCH, response.headers)
 
     const _data = await response.json() as TradeResponse<{ result: Array<FetchResult | null> }>

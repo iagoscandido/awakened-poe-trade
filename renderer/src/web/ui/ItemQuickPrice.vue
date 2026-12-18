@@ -15,8 +15,8 @@
       <span v-else-if="price" :class="{ [$style.golden]: isValuable }">&nbsp;{{ price.currency }}</span>
     </div>
     <div class="w-8 h-8 flex items-center justify-center shrink-0" v-if="!currencyText">
-      <img v-if="isValuable" src="/images/divine.png" class="max-w-full max-h-full">
-      <img v-else src="/images/chaos.png" class="max-w-full max-h-full">
+      <img v-if="isValuable" :src="divineCurrencyIcon" class="max-w-full max-h-full">
+      <img v-else :src="primaryCurrencyIcon" class="max-w-full max-h-full">
     </div>
   </div>
 </template>
@@ -24,6 +24,8 @@
 <script lang="ts">
 import { defineComponent, computed, PropType } from 'vue'
 import { displayRounding } from '../background/Prices'
+import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { BaseType } from '@/assets/data'
 
 export default defineComponent({
@@ -73,6 +75,8 @@ export default defineComponent({
     })
 
     return {
+      primaryCurrencyIcon: computed(() => getGameAdapter(AppConfig().game).primaryCurrencyIcon),
+      divineCurrencyIcon: computed(() => getGameAdapter(AppConfig().game).divineCurrencyIcon),
       minText,
       maxText,
       imgSize,

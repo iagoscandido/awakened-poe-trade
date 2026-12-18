@@ -1,5 +1,7 @@
 import { DateTime } from 'luxon'
 import { Host } from '@/web/background/IPC'
+import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { TradeResponse, Account, getTradeEndpoint, RATE_LIMIT_RULES, adjustRateLimits, tradeTag, preventQueueCreation } from './common'
 import { RateLimiter } from './RateLimiter'
 import { ItemFilters } from '../filters/interfaces'
@@ -66,7 +68,8 @@ async function requestTradeResultList (body: TradeRequest, leagueId: string): Pr
 
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.EXCHANGE)
 
-    const response = await Host.proxy(`${getTradeEndpoint()}/api/trade/exchange/${leagueId}`, {
+    const exchangeUrl = getGameAdapter(AppConfig().game).getTradeExchangeApiUrl(getTradeEndpoint(), leagueId)
+    const response = await Host.proxy(exchangeUrl, {
       method: 'POST',
       headers: {
         'Accept': 'application/json',

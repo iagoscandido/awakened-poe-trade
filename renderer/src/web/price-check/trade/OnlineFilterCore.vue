@@ -28,17 +28,26 @@
         v-model="filters.league" :value="league.id" :disabled="context === 'settings'">{{ league.id }}</UiRadio>
       <template v-if="api === 'trade'">
         <UiRadio class="mt-3" v-model="filters.currency" :value="null">{{ t(':currency_any') }}</UiRadio>
-        <UiRadio v-model="filters.currency" value="chaos">{{ t(':currency_only_chaos') }}</UiRadio>
-        <UiRadio v-model="filters.currency" value="divine">{{ t(':currency_only_div') }}</UiRadio>
-        <UiRadio v-model="filters.currency" value="chaos_divine">{{ t(':currency_chaos_div') }}</UiRadio>
+        <template v-if="isPoe2">
+          <UiRadio v-model="filters.currency" value="exalted">Exalted Orb</UiRadio>
+          <UiRadio v-model="filters.currency" value="divine">{{ t(':currency_only_div') }}</UiRadio>
+          <UiRadio v-model="filters.currency" value="exalted_divine">Exalted &amp; Divine</UiRadio>
+          <UiRadio v-model="filters.currency" value="chaos">{{ t(':currency_only_chaos') }}</UiRadio>
+        </template>
+        <template v-else>
+          <UiRadio v-model="filters.currency" value="chaos">{{ t(':currency_only_chaos') }}</UiRadio>
+          <UiRadio v-model="filters.currency" value="divine">{{ t(':currency_only_div') }}</UiRadio>
+          <UiRadio v-model="filters.currency" value="chaos_divine">{{ t(':currency_chaos_div') }}</UiRadio>
+        </template>
       </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { PropType } from 'vue'
+import { PropType, computed } from 'vue'
 import { useI18nNs } from '@/web/i18n'
+import { AppConfig } from '@/web/Config'
 import type { ItemFilters } from '../filters/interfaces'
 import { useLeagues } from '@/web/background/Leagues'
 
@@ -62,6 +71,7 @@ const props = defineProps({
 
 const { list: tradeLeagues } = useLeagues()
 const { t } = useI18nNs('online_filter')
+const isPoe2 = computed(() => AppConfig().game === 'poe2')
 
 function onOfflineUpdate (offline: boolean) {
   const { filters } = props

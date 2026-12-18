@@ -53,7 +53,7 @@
             </tr>
             <tr v-else :key="result.id">
               <td class="px-2 whitespace-nowrap">
-                <span :class="{ 'line-through': result.priceCurrency === 'exalted' }">{{ result.priceAmount }} {{ result.priceCurrency }}</span>
+                <span :class="{ 'line-through': strikeThroughExalted && result.priceCurrency === 'exalted' }">{{ result.priceAmount }} {{ result.priceCurrency }}</span>
                 <span v-if="result.listedTimes > 2" class="rounded px-1 text-gray-800 bg-gray-400 ml-1 -mr-2"><span class="font-sans">×</span> {{ result.listedTimes }}</span>
                 <span v-else-if="!result.hasFee" :class="$style.stashListing">
                   <img :class="$style.stashIcon" src="/images/stash.png">
@@ -100,6 +100,7 @@ import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import { requestTradeResultList, requestResults, createTradeRequest, PricingResult, SearchResult } from './pathofexile-trade'
 import { getTradeEndpoint } from './common'
 import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { PriceCheckWidget } from '@/web/overlay/interfaces'
 import { ItemFilters, FilterOrGroup } from '../filters/interfaces'
 import { ParsedItem } from '@/parser'
@@ -239,9 +240,12 @@ export default defineComponent({
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
 
     function makeTradeLink () {
-      return (searchResult.value)
-        ? `https://${getTradeEndpoint()}/trade/search/${props.filters.trade.league}/${searchResult.value.id}`
-        : `https://${getTradeEndpoint()}/trade/search/${props.filters.trade.league}?q=${JSON.stringify(createTradeRequest(props.filters, props.stats))}`
+      return getGameAdapter(AppConfig().game).getTradeSearchWebUrl(
+        getTradeEndpoint(),
+        props.filters.trade.league,
+        searchResult.value?.id,
+        searchResult.value ? undefined : JSON.stringify(createTradeRequest(props.filters, props.stats))
+      )
     }
 
     const { t } = useI18nNs('trade_result')
@@ -249,6 +253,7 @@ export default defineComponent({
     return {
       t,
       list: searchResult,
+      strikeThroughExalted: computed(() => getGameAdapter(AppConfig().game).strikeThroughExalted),
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {
           return Array<undefined>(SHOW_RESULTS)

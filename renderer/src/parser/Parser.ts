@@ -14,6 +14,7 @@ import { IncursionRoom, ParsedItem, ItemInfluence, ItemRarity } from './ParsedIt
 import { magicBasetype } from './magic-name'
 import { isModInfoLine, groupLinesByMod, parseModInfoLine, parseModType, ModifierInfo, ParsedModifier, ENCHANT_LINE, SCOURGE_LINE, IMPLICIT_LINE } from './advanced-mod-desc'
 import { calcPropPercentile, QUALITY_STATS } from './calc-q20'
+import { Host } from '@/web/background/IPC'
 
 type SectionParseResult =
   | 'SECTION_PARSED'
@@ -55,6 +56,7 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
   parseFoil,
   parseInfluence,
   parseMap,
+  parsePoe2Props,
   parseSockets,
   parseHeistContract,
   parseHeistBlueprint,
@@ -92,6 +94,31 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
 ]
 
 const VALUE_AUGMENTED = ' (augmented)'
+
+/**
+ * Parses Path of Exile 2 specific property lines (`Waystone Tier:` and `Spirit:`)
+ * without consuming sections that belong to PoE 1 parsers.
+ * @param section - Lines of the current item tooltip section.
+ * @param item - Mutable parser state.
+ * @returns `'SECTION_SKIPPED'` so other property parsers can still inspect remaining lines.
+ */
+function parsePoe2Props (section: string[], item: ParserState): SectionParseResult {
+  for (const line of section) {
+    if (line.startsWith('Waystone Tier: ')) {
+      const tier = Number(line.slice('Waystone Tier: '.length).replace(VALUE_AUGMENTED, ''))
+      if (!Number.isNaN(tier)) {
+        item.waystoneTier = tier
+        item.mapTier = tier
+      }
+    } else if (line.startsWith('Spirit: ')) {
+      const spirit = Number(line.slice('Spirit: '.length).replace(VALUE_AUGMENTED, ''))
+      if (!Number.isNaN(spirit)) {
+        item.spirit = spirit
+      }
+    }
+  }
+  return 'SECTION_SKIPPED'
+}
 
 export function parseClipboard (clipboard: string): Result<ParsedItem, string> {
   try {
@@ -132,6 +159,11 @@ export function parseClipboard (clipboard: string): Result<ParsedItem, string> {
     return Object.freeze(parsed)
   } catch (e) {
     console.log(e)
+    const errText = (e instanceof Error) ? (e.stack ?? e.message) : String(e)
+    Host.sendEvent({
+      name: 'CLIENT->MAIN::log-entry',
+      payload: { message: `error [Parser] ${errText}` }
+    })
     return err('item.parse_error')
   }
 }
@@ -236,10 +268,14 @@ export function makeIdentifiedUnique (uniqueInfo: BaseType, unidentified: Parsed
 }
 
 function parseMapTier (item: ParserState) {
-  const execResult = _$.MAP_TIER.exec(item.baseType || item.name)
+  const targetName = item.baseType || item.name
+  const execResult = _$.MAP_TIER.exec(targetName)
   if (!execResult) return
 
   item.mapTier = Number(execResult[1])
+
+  // In PoE 2, Waystone base types include "(Tier N)" in items.ndjson.
+  if (ITEM_BY_TRANSLATED('ITEM', targetName)) return
 
   if (item.baseType) {
     item.baseType = item.baseType.replace(execResult[0], '')
@@ -674,6 +710,15 @@ function parseWeapon (section: string[], item: ParsedItem) {
           .reduce((sum, x) => sum + x, 0)
 
       isParsed = 'SECTION_PARSED'; continue
+    }
+    for (const prefix of ['Fire Damage: ', 'Cold Damage: ', 'Lightning Damage: ']) {
+      if (line.startsWith(prefix)) {
+        const avg = getRollOrMinmaxAvg(
+          line.slice(prefix.length).split('-').map(str => parseInt(str, 10))
+        )
+        item.weaponELEMENTAL = (item.weaponELEMENTAL ?? 0) + avg
+        isParsed = 'SECTION_PARSED'
+      }
     }
   }
 
@@ -1324,6 +1369,9 @@ function calcBasePercentile (item: ParsedItem) {
     item.basePercentile = calcPropPercentile(item.armourES, info.es, QUALITY_STATS.ENERGY_SHIELD, item)
   } else if (item.armourWARD && info.ward) {
     item.basePercentile = calcPropPercentile(item.armourWARD, info.ward, QUALITY_STATS.WARD, item)
+  }
+  if (item.basePercentile != null && Number.isNaN(item.basePercentile)) {
+    item.basePercentile = undefined
   }
 }
 

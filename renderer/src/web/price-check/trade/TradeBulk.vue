@@ -58,14 +58,14 @@
             </tr>
             <tr v-else :key="result.id"
               :class="{ [$style.marketRatioRow]: ('marketRatio' in result) }">
-              <td class="px-2">{{ Number((result.exchangeAmount / result.itemAmount).toFixed(4)) }}</td>
-              <td class="pl-1 whitespace-nowrap"><span class="w-8 inline-block text-right">{{ Number(result.exchangeAmount.toFixed(1)) }}</span><span>{{ '\u2009' }}/{{ '\u2009' }}</span><span class="w-8 inline-block">{{ Number(result.itemAmount.toFixed(1)) }}</span></td>
+              <td class="px-2 whitespace-nowrap tabular-nums">{{ Number((result.exchangeAmount / result.itemAmount).toFixed(4)) }}</td>
+              <td class="pl-1 pr-2 whitespace-nowrap tabular-nums"><span class="min-w-[2.5rem] inline-block text-right">{{ Number(result.exchangeAmount.toFixed(1)) }}</span><span>{{ '\u2009' }}/{{ '\u2009' }}</span><span class="min-w-[2rem] inline-block">{{ Number(result.itemAmount.toFixed(1)) }}</span></td>
               <template v-if="'marketRatio' in result">
                 <td class="pl-1 pr-2 whitespace-nowrap text-center" :colspan="showSeller ? 4 : 3">{{ t(':market_ratio') }}</td>
               </template>
               <template v-else>
-                <td class="px-1 text-right">{{ result.stock }}</td>
-                <td class="px-1 text-right"><i v-if="result.stock < result.itemAmount" class="fas fa-exclamation-triangle mr-1 text-gray-500"></i>{{ Math.floor(result.stock / result.itemAmount) }}</td>
+                <td class="px-1 text-right tabular-nums">{{ result.stock }}</td>
+                <td class="px-1 text-right tabular-nums"><i v-if="result.stock < result.itemAmount" class="fas fa-exclamation-triangle mr-1 text-gray-500"></i>{{ Math.floor(result.stock / result.itemAmount) }}</td>
                 <td class="pr-2 pl-4 whitespace-nowrap">
                   <div class="inline-flex items-center">
                     <div :class="[$style.accountStatus, $style[result.accountStatus]]"></div>

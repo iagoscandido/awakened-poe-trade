@@ -1,11 +1,15 @@
 <template>
   <div class="max-w-md p-2">
-    <div class="mb-2">
+    <div class="mb-3">
       <div class="flex-1 mb-1">Game <span class="bg-gray-200 text-gray-900 rounded px-1">{{ t('Restart required') }}</span></div>
-      <select v-model="game" class="p-1 rounded bg-gray-700 w-44">
-        <option value="poe1">Path of Exile 1</option>
-        <option value="poe2">Path of Exile 2</option>
-      </select>
+      <div class="inline-flex rounded bg-gray-900 p-0.5 gap-1">
+        <button type="button" @click="game = 'poe1'"
+          class="px-3 py-1 rounded text-sm transition-colors"
+          :class="game === 'poe1' ? 'bg-gray-600 text-white' : 'text-gray-400 hover:text-gray-200'">Path of Exile 1</button>
+        <button type="button" @click="game = 'poe2'"
+          class="px-3 py-1 rounded text-sm transition-colors"
+          :class="game === 'poe2' ? 'bg-amber-700 text-white' : 'text-white/70 hover:text-white'">Path of Exile 2</button>
+      </div>
     </div>
     <div class="mb-2">
       <div class="flex-1 mb-1">{{ t(':language') }}</div>

@@ -52,7 +52,8 @@
               <td colspan="100" class="text-transparent">***</td>
             </tr>
             <tr v-else :key="result.id">
-              <td class="px-2 whitespace-nowrap">
+              <td class="px-2 whitespace-nowrap tabular-nums">
+                <img v-if="getCurrencyIcon(result.priceCurrency)" :src="getCurrencyIcon(result.priceCurrency)" class="inline-block w-4 h-4 mr-1 align-text-bottom">
                 <span :class="{ 'line-through': strikeThroughExalted && result.priceCurrency === 'exalted' }">{{ result.priceAmount }} {{ result.priceCurrency }}</span>
                 <span v-if="result.listedTimes > 2" class="rounded px-1 text-gray-800 bg-gray-400 ml-1 -mr-2"><span class="font-sans">×</span> {{ result.listedTimes }}</span>
                 <span v-else-if="!result.hasFee" :class="$style.stashListing">
@@ -60,10 +61,10 @@
                   <i v-if="!result.hasNote" class="fas fa-question" />
                 </span>
               </td>
-              <td v-if="item.stackSize" class="px-2 text-right">{{ result.stackSize }}</td>
-              <td v-if="filters.itemLevel" class="px-2 whitespace-nowrap text-right">{{ result.itemLevel }}</td>
-              <td v-if="item.category === 'Gem'" class="pl-2 whitespace-nowrap">{{ result.level }}</td>
-              <td v-if="filters.quality || item.category === 'Gem'" class="px-2 whitespace-nowrap text-blue-400 text-right">{{ result.quality }}</td>
+              <td v-if="item.stackSize" class="px-2 text-right tabular-nums">{{ result.stackSize }}</td>
+              <td v-if="filters.itemLevel" class="px-2 whitespace-nowrap text-right tabular-nums">{{ result.itemLevel }}</td>
+              <td v-if="item.category === 'Gem'" class="pl-2 whitespace-nowrap tabular-nums">{{ result.level }}</td>
+              <td v-if="filters.quality || item.category === 'Gem'" class="px-2 whitespace-nowrap text-blue-400 text-right tabular-nums">{{ result.quality }}</td>
               <td v-if="item.info.refName === `Facetor's Lens`" class="px-2 text-right">{{ result.storedExperience }}</td>
               <td class="pr-2 pl-4 whitespace-nowrap">
                 <div class="inline-flex items-center">
@@ -254,6 +255,7 @@ export default defineComponent({
       t,
       list: searchResult,
       strikeThroughExalted: computed(() => getGameAdapter(AppConfig().game).strikeThroughExalted),
+      getCurrencyIcon: (currency: string) => getGameAdapter(AppConfig().game).getCurrencyIcon(currency),
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {
           return Array<undefined>(SHOW_RESULTS)

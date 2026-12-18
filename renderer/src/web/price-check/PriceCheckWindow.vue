@@ -8,7 +8,7 @@
     <div v-if="!isBrowserShown" class="layout-column shrink-0"
       style="width: var(--game-panel);">
     </div>
-    <div id="price-window" class="layout-column shrink-0 text-gray-200 pointer-events-auto" style="width: 28.75rem;">
+    <div id="price-window" class="layout-column shrink-0 text-gray-200 pointer-events-auto" :class="{ 'border-t-2 border-amber-600': isPoe2 }" style="width: 28.75rem;">
       <AppTitleBar @close="closePriceCheck" @click="openLeagueSelection" :title="title">
         <span v-if="isPoe2" class="bg-amber-700 text-white text-xs rounded px-1.5 mr-1 font-sans">PoE 2</span>
         <ui-popover v-if="stableOrbCost" trigger="click" boundary="#price-window">

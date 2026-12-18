@@ -32,7 +32,7 @@
           :class="{ 'mr-4': Boolean(rollOptions) }" />
         <slot name="inputs">
           <div v-if="showInputs"
-            class="flex items-baseline gap-x-1 shrink-0 ml-auto">
+            class="flex items-baseline gap-x-1 shrink-0 ml-auto tabular-nums">
             <div v-if="showQ20Notice"
               :class="$style.qualityLabel">{{ t('item.prop_quality', [calcQuality]) }}</div>
             <img v-for="img of rollTags"

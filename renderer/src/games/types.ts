@@ -30,6 +30,7 @@ export interface IGameAdapter {
   readonly primaryCurrencyLabel: string
   readonly primaryCurrencyIcon: string
   readonly divineCurrencyIcon: string
+  getCurrencyIcon: (currency: string) => string | undefined
   readonly shouldValidateDelayedStats: boolean
   readonly supportsBlightedMaps: boolean
   resolveDataPath: (lang: string) => string

@@ -28,6 +28,12 @@ export const poe1Adapter: IGameAdapter = {
   primaryCurrencyLabel: 'chaos',
   primaryCurrencyIcon: '/images/chaos.png',
   divineCurrencyIcon: '/images/divine.png',
+  getCurrencyIcon (currency: string): string | undefined {
+    if (currency === 'chaos') return '/images/chaos.png'
+    if (currency === 'divine') return '/images/divine.png'
+    if (currency === 'exalted') return '/images/exa.png'
+    return undefined
+  },
   shouldValidateDelayedStats: true,
   supportsBlightedMaps: true,
 

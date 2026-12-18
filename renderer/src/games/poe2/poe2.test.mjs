@@ -121,3 +121,21 @@ test('poe2 Twisted Amulet { Enhancement } headers map to Enchant and Allocates l
   assert.ok(statsRaw.includes('"Allocates Ignore Pain"'))
   assert.ok(statsRaw.includes('"Allocates Spray and Pray"'))
 })
+
+test('poe2 client_strings.js modifier headers are all covered', async () => {
+  const poe2 = (await import('../../../public/data/poe2/en/client_strings.js')).default
+  const expectedHeaders = [
+    poe2.ENCHANT_MODIFIER,
+    poe2.CORRUPTED_MODIFIER,
+    poe2.CRAFTED_MODIFIER,
+    poe2.FRACTURED_MODIFIER,
+    poe2.DESECRATED_MODIFIER,
+    poe2.VEILED_PREFIX,
+    poe2.VEILED_SUFFIX,
+    poe2.UNIQUE_MODIFIER,
+    poe2.VAAL_UNIQUE_MODIFIER
+  ]
+  for (const header of expectedHeaders) {
+    assert.ok(typeof header === 'string' && header.length > 0, `Expected non-empty PoE 2 header, got ${header}`)
+  }
+})

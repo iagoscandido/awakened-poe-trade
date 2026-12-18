@@ -127,7 +127,8 @@ export enum ModifierType {
   Veiled = 'veiled',
   Fractured = 'fractured',
   Imbued = 'imbued',
-  Rune = 'rune'
+  Rune = 'rune',
+  Desecrated = 'desecrated'
 }
 
 export enum ModifierMechanic {

@@ -54,10 +54,27 @@ export function parsePoe2ElementalDamageLine (line: string): number | undefined 
 export function resolvePoe2ModHeaderType (headerType: string): ModifierType | undefined {
   switch (headerType) {
     case 'Enhancement':
-    case 'Enchant Modifier': return ModifierType.Enchant
-    case 'Rune Modifier': return ModifierType.Rune
-    case 'Fractured Modifier': return ModifierType.Fractured
-    case 'Crafted Modifier': return ModifierType.Crafted
-    default: return undefined
+    case 'Enchant Modifier':
+      return ModifierType.Enchant
+    case 'Corruption Enhancement':
+      return ModifierType.Implicit
+    case 'Rune Modifier':
+      return ModifierType.Rune
+    case 'Fractured':
+    case 'Fractured Modifier':
+      return ModifierType.Fractured
+    case 'Crafted':
+    case 'Crafted Modifier':
+      return ModifierType.Crafted
+    case 'Desecrated':
+    case 'Desecrated Prefix':
+    case 'Desecrated Suffix':
+    case 'Desecrated Modifier':
+      return ModifierType.Desecrated
+    case 'Unique Modifier':
+    case 'Vaal Unique Modifier':
+      return ModifierType.Explicit
+    default:
+      return undefined
   }
 }

@@ -35,6 +35,18 @@ Adapted from `Kvan7/Exiled-Exchange-2` (`master`, `renderer/public/data/en/`):
 | `client_strings.js` | Full PoE 1 key set | Merged over PoE 1 fallback; `MAP_TIER` (RegExp) and `UNIDENTIFIED` (string) preserved | `poe2Adapter.normalizeClientStrings` |
 | Waystone names | Map name stripped of `(Tier N)` | `Waystone (Tier N)` kept when present in `items.ndjson` | `parseMapTier` in `Parser.ts` |
 
+## PoE 2 Modifier Headers (`client_strings.js` -> `ModifierType`)
+
+| Header in `{ ... }` | Mapped `ModifierType` | `stats.ndjson` `trade.ids` key |
+|---|---|---|
+| `Enhancement` / `Enchant Modifier` | `ModifierType.Enchant` | `enchant` |
+| `Corruption Enhancement` | `ModifierType.Implicit` | `implicit` |
+| `Rune Modifier` | `ModifierType.Rune` | `rune` |
+| `Fractured` / `Fractured Modifier` | `ModifierType.Fractured` | `fractured` |
+| `Crafted` / `Crafted Modifier` | `ModifierType.Crafted` | `crafted` |
+| `Desecrated` / `Desecrated Prefix` / `Desecrated Suffix` | `ModifierType.Desecrated` | `desecrated` |
+| `Unique Modifier` / `Vaal Unique Modifier` | `ModifierType.Explicit` | `explicit` |
+
 ## See
 
 - [Game data](../objects/config-data/game-data.md)

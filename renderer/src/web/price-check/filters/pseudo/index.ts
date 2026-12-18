@@ -312,7 +312,8 @@ export function filterPseudo (ctx: FiltersCreationContext) {
   rulesLoop:
   for (const rule of PSEUDO_RULES) {
     const sources = filterPseudoSources(ctx.statsByType, ({ stat }, source) => {
-      const info = rule.stats.find(info => info.ref === stat.ref)
+      const info = rule.stats.find(info =>
+        info.ref === stat.ref || info.ref.replace(/^\+/, '') === stat.ref)
       if (!info) return null
 
       const multi = info.multiplier ?? 1
@@ -330,7 +331,7 @@ export function filterPseudo (ctx: FiltersCreationContext) {
     if (rule.stats.some(s => s.required)) {
       for (const stat of rule.stats) {
         if (stat.required && !sources.some(source =>
-          source.stat.stat.ref === stat.ref)) {
+          source.stat.stat.ref === stat.ref || source.stat.stat.ref === stat.ref.replace(/^\+/, ''))) {
           continue rulesLoop
         }
       }
@@ -345,8 +346,11 @@ export function filterPseudo (ctx: FiltersCreationContext) {
       }
     }
 
+    const pseudoStat = pseudoStatByRef(rule.pseudo)
+    if (!pseudoStat) continue
+
     const filter = calculatedStatToFilter({
-      stat: pseudoStatByRef(rule.pseudo)!,
+      stat: pseudoStat,
       type: ModifierType.Pseudo,
       sources: sources
     }, ctx.searchInRange, ctx.item)

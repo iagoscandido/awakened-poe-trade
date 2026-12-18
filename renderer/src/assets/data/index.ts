@@ -172,10 +172,10 @@ async function loadStats (language: string) {
 }
 
 export function pseudoStatByRef (ref: string): Stat | undefined {
-  const statOrGroup = STAT_BY_REF_V2(ref)
+  const statOrGroup = STAT_BY_REF_V2(ref) ?? (ref.startsWith('+') ? STAT_BY_REF_V2(ref.slice(1)) : undefined)
   if (statOrGroup != null && 'stats' in statOrGroup) {
     return statOrGroup.stats.find(stat =>
-      stat.ref === ref &&
+      (stat.ref === ref || (ref.startsWith('+') && stat.ref === ref.slice(1))) &&
       'pseudo' in stat.trade.ids)
   }
   return statOrGroup

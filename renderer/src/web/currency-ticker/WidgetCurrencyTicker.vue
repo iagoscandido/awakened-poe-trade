@@ -64,7 +64,7 @@ export default defineComponent({
   },
   setup (props) {
     const wm = inject<WidgetManager>('wm')!
-    const { findPriceByQuery, queuePricesFetch } = usePoeninja()
+    const { findPriceByQuery, queuePricesFetch, initialLoading, xchgRate } = usePoeninja()
 
     if (props.config.wmFlags[0] === 'uninitialized') {
       props.config.anchor = {
@@ -76,13 +76,16 @@ export default defineComponent({
       props.config.pairs = defaultPairsForGame(AppConfig().game)
       wm.show(props.config.wmId)
     }
-    props.config.wmFlags = ['invisible-on-blur']
+    props.config.wmFlags = []
 
     onMounted(() => {
       queuePricesFetch()
     })
 
     const rates = computed(() => {
+      // Track reactive refs so rates recompute when poe.ninja finishes loading
+      const loading = initialLoading()
+      const hasRate = xchgRate.value != null
       const adapter = getGameAdapter(AppConfig().game)
       const primaryName = (adapter.primaryCurrencyId === 'exalted') ? 'Exalted Orb' : 'Chaos Orb'
 
@@ -103,7 +106,7 @@ export default defineComponent({
           toShort: pair.to.replace(' Orb', ''),
           fromIcon: fromKey ? adapter.getCurrencyIcon(fromKey) : undefined,
           toIcon: toKey ? adapter.getCurrencyIcon(toKey) : undefined,
-          rateText: (rate != null) ? displayRounding(rate) : '?'
+          rateText: (rate != null) ? displayRounding(rate) : (loading && !hasRate ? '...' : '?')
         }
       })
     })

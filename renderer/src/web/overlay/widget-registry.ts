@@ -8,6 +8,7 @@ import WidgetItemCheck from '@/web/item-check/WidgetItemCheck.vue'
 import WidgetImageStrip from './WidgetImageStrip.vue'
 import WidgetDelveGrid from './WidgetDelveGrid.vue'
 import WidgetItemSearch from '../item-search/WidgetItemSearch.vue'
+import WidgetCurrencyTicker from '../currency-ticker/WidgetCurrencyTicker.vue'
 import WidgetSettings from '../settings/SettingsWindow.vue'
 
 type WidgetComponent = Component & { widget: WidgetSpec }
@@ -31,3 +32,4 @@ registry.widgets.push(PriceCheckWindow as unknown as WidgetComponent)
 registry.widgets.push(WidgetItemCheck as unknown as WidgetComponent)
 registry.widgets.push(WidgetImageStrip as unknown as WidgetComponent)
 registry.widgets.push(WidgetDelveGrid as unknown as WidgetComponent)
+registry.widgets.push(WidgetCurrencyTicker as unknown as WidgetComponent)

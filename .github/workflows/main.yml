@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag de versão para publicar Release (ex: v3.30.104). Deixe vazio para apenas build.'
+        description: 'Tag de versão para publicar Release (ex: v0.1.0). Deixe vazio para apenas build.'
         required: false
         type: string
   push:

@@ -73,8 +73,10 @@
                 :class="[$style['tag'], $style['tag-not']]">{{ t('filters.tag_not') }}</span>
               <span v-if="showTag"
                 :class="[$style['tag'], $style[`tag-${tag}`]]">{{ t(`filters.tag_${tag.replace('-', '_')}`) }}{{ (filter.sources.length > 1) ? ` x ${filter.sources.length}` : null }}</span>
-              <filter-modifier-tiers v-if="!showBounds()"
+              <filter-modifier-tiers v-if="!showBounds() || isPoe2"
                 :filter="filter" :item="item" />
+              <span v-if="isUnscalable"
+                :class="[$style['tag'], $style['tag-unscalable']]">Unscalable</span>
               <filter-modifier-options v-if="rollOptions"
                 show-checked="always"
                 :options="rollOptions"
@@ -334,6 +336,11 @@ export default defineComponent({
           )
         )),
       showBounds: () => props.item.rarity === ItemRarity.Unique,
+      isPoe2: computed(() => AppConfig().game === 'poe2'),
+      isUnscalable: computed(() =>
+        props.filter.tag !== FilterTag.Pseudo &&
+        props.filter.sources.some(source => source.stat.unscalable || source.stat.roll?.unscalable)
+      ),
       inputFocus,
       toggleFilter,
       toggleExpanded,
@@ -549,6 +556,8 @@ export default defineComponent({
 .tag-pseudo,
 .tag-not {
   @apply bg-gray-700 text-black; }
+.tag-unscalable {
+  @apply bg-gray-700 text-gray-300 border border-gray-600; }
 
 .rollTag {
   width: theme('width.5');

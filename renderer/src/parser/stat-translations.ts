@@ -12,6 +12,7 @@ const LOCALIZED_PAREN_RIGHT = /(?:\)|）)\s*$/
 export interface ParsedStat {
   readonly stat: Stat
   readonly translation: StatMatcher
+  readonly unscalable?: boolean
   roll?: {
     unscalable: boolean
     generation?: 'legacy' | 'volatile' | 'reflecting'
@@ -208,6 +209,7 @@ export function tryParseTranslation (
     return {
       stat: found.stat,
       translation: found.matcher,
+      unscalable: stat.unscalable || undefined,
       roll: combination.values.length
         ? {
             unscalable: stat.unscalable,

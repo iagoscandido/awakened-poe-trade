@@ -14,6 +14,7 @@ import { applyHeistRules } from './pseudo/heist'
 import { filterTimelessJewelKeystones } from './pseudo/timeless-jewel'
 import { decodeOils, applyAnointmentRules } from './pseudo/anointments'
 import { StatBetter } from '@/assets/data'
+import { AppConfig } from '@/web/Config'
 
 export interface FiltersCreationContext {
   readonly item: ParsedItem
@@ -372,13 +373,19 @@ function hideNotVariableStat (filter: StatFilter, item: ParsedItem) {
     return
   }
 
+  const isPoe2 = AppConfig().game === 'poe2'
+
   if (!filter.roll) {
-    filter.hidden = 'filters.hide_const_roll'
+    if (!isPoe2) {
+      filter.hidden = 'filters.hide_const_roll'
+    }
     filter.disabled = true
   } else if (!filter.roll.bounds) {
     filter.roll.min = undefined
     filter.roll.max = undefined
-    filter.hidden = 'filters.hide_const_roll'
+    if (!isPoe2) {
+      filter.hidden = 'filters.hide_const_roll'
+    }
     filter.disabled = true
   } else if (
     BASE_PCTL_AFFECTED_IDS.includes(filter.tradeId[0]) &&
@@ -387,7 +394,9 @@ function hideNotVariableStat (filter: StatFilter, item: ParsedItem) {
   ) {
     filter.roll.min = undefined
     filter.roll.max = undefined
-    filter.hidden = 'hide_variable_by_base_percentile_only'
+    if (!isPoe2) {
+      filter.hidden = 'hide_variable_by_base_percentile_only'
+    }
     filter.disabled = true
   }
 
@@ -487,7 +496,9 @@ function finalFilterTweaks (ctx: FiltersCreationContext) {
     } else if (filter.tag === FilterTag.Implicit) {
       if (item.rarity === ItemRarity.Unique && !item.isCorrupted && item.category !== ItemCategory.Jewel) {
         // hide not Corrupted, Vestigial implicits etc., that were not consumed by pseudo stats
-        filter.hidden = 'hide_unique_base_implicit'
+        if (AppConfig().game !== 'poe2') {
+          filter.hidden = 'hide_unique_base_implicit'
+        }
         filter.disabled = true
       }
     } else if (

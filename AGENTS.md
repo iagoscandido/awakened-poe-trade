@@ -24,7 +24,7 @@ Electron overlay for Path of Exile: a hotkey copies the hovered item, the app pa
 
 ## Commands
 
-- Renderer: `cd renderer && npm ci && npm run dev` (lint: `npm run lint`, build: `npm run build`)
+- Renderer: `cd renderer && npm ci && npm run dev` (lint: `npm run lint`, test: `npm test`, build: `npm run build`)
 - Main: `cd main && npm ci && npm run dev` (build: `npm run build`, package: `npm run package`)
 - Map tools (from repo root): `python -I map/_tools/links.py map`, `python -I map/_tools/index.py map/objects/<cluster>`
 

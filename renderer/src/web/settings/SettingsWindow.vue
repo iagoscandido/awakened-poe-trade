@@ -19,28 +19,83 @@
   <div :class="$style.window" class="grow layout-column" :onMouseenter="hidePodium">
     <AppTitleBar @close="cancel" :title="t('settings.title')" />
     <div class="flex grow min-h-0">
-      <div class="pl-2 pt-2 bg-gray-900 flex flex-col gap-1" style="min-width: 10rem;">
-        <template v-for="item of menuItems">
-          <button v-if="item.type === 'menu-item'"
-            @click="item.select" :class="[$style['menu-item'], { [$style['active']]: item.isSelected }]">{{ item.name }}</button>
-          <div v-else
-            class="border-b mx-2 border-gray-800" />
-        </template>
-        <button v-if="menuItems.length >= 4"
-          :class="$style['quit-btn']" @click="quit">{{ t('app.quit') }}</button>
-        <div class="text-gray-400 text-center mt-auto pr-3 pt-4 pb-12" style="max-width: fit-content; min-width: 100%;">
-          <img class="mx-auto mb-1" src="/images/peepoLove2x.webp">
-          {{ t('Support development on') }}<br> <a href="https://patreon.com/awakened_poe_trade" class="inline-flex mt-1" target="_blank"><img class="inline h-5" src="/images/Patreon.svg"></a>
+      <aside class="bg-gray-900 border-r border-gray-800 flex flex-col shrink-0" style="width: 14.5rem;">
+        <div v-if="configClone" class="p-3 border-b border-gray-800 space-y-2.5">
+          <div>
+            <div class="text-xs uppercase tracking-wider text-gray-500 mb-1.5 font-semibold">Perfil ativo</div>
+            <div class="grid grid-cols-2 gap-1 bg-gray-800 p-1 rounded">
+              <button
+                type="button"
+                @click="selectGame('poe1')"
+                :class="[$style.gameBtn, { [$style.gameBtnActive]: configClone.game === 'poe1' }]"
+              >PoE 1</button>
+              <button
+                type="button"
+                @click="selectGame('poe2')"
+                :class="[$style.gameBtn, { [$style.gameBtnActivePoe2]: configClone.game === 'poe2' }]"
+              >PoE 2</button>
+            </div>
+          </div>
+          <div class="relative">
+            <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none" />
+            <input
+              v-model.trim="searchQuery"
+              type="text"
+              placeholder="Buscar configuração..."
+              class="w-full bg-gray-800 text-gray-200 placeholder-gray-500 text-xs rounded pl-7 pr-6 py-1.5 border border-gray-700 focus:border-gray-500 focus:outline-none"
+            >
+            <button
+              v-if="searchQuery"
+              type="button"
+              @click="searchQuery = ''"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 text-xs"
+            ><i class="fas fa-times" /></button>
+          </div>
         </div>
-      </div>
-      <div class="text-gray-100 grow layout-column bg-gray-900">
-        <div class="grow overflow-y-auto bg-gray-800 rounded-tl">
+        <nav class="flex-1 overflow-y-auto px-2 py-2 space-y-3">
+          <div v-for="section of filteredSections" :key="section.label" class="space-y-0.5">
+            <div v-if="section.label" class="px-2 pb-1 text-xs uppercase tracking-wider text-gray-500 font-semibold">
+              {{ section.label }}
+            </div>
+            <button
+              v-for="item of section.items"
+              :key="item.id"
+              type="button"
+              @click="item.select"
+              :class="[$style['menu-item'], { [$style['active']]: item.isSelected }]"
+            >
+              <i :class="['fas', item.icon, 'w-4 text-center text-xs shrink-0']" />
+              <span class="truncate">{{ item.name }}</span>
+            </button>
+          </div>
+          <div v-if="!filteredSections.length" class="px-2 py-4 text-xs text-gray-500 text-center">
+            Nenhuma seção encontrada.
+          </div>
+        </nav>
+        <div class="p-2 border-t border-gray-800">
+          <button v-if="totalMenuItems >= 4"
+            type="button"
+            :class="$style['quit-btn']" @click="quit">
+            <i class="fas fa-power-off mr-1.5 text-xs" />{{ t('app.quit') }}
+          </button>
+        </div>
+      </aside>
+      <div class="text-gray-100 grow layout-column bg-gray-900 min-w-0">
+        <div class="grow overflow-y-auto bg-gray-800 px-2 py-2">
           <component v-if="configClone"
             :is="selectedComponent" :config="configClone" :configWidget="configWidget" />
         </div>
-        <div class="border-t bg-gray-900 border-gray-600 p-2 flex justify-end gap-x-2">
-          <button @click="save" class="px-3 bg-gray-800 rounded">{{ t('Save') }}</button>
-          <button @click="cancel" class="px-3">{{ t('Cancel') }}</button>
+        <div class="border-t bg-gray-900 border-gray-700 px-4 py-2.5 flex items-center justify-between gap-x-3">
+          <div class="text-xs text-gray-400 flex items-center gap-2">
+            <span v-if="configClone" class="inline-flex items-center px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300">
+              {{ configClone.game === 'poe2' ? 'Path of Exile 2' : 'Path of Exile 1' }}
+            </span>
+            <span v-if="hasUnsavedChanges" class="text-orange-400">Alterações não salvas</span>
+          </div>
+          <div class="flex items-center gap-x-2">
+            <button type="button" @click="cancel" class="px-3.5 py-1.5 rounded text-sm text-gray-300 hover:bg-gray-800">{{ t('Cancel') }}</button>
+            <button type="button" @click="save" class="px-4 py-1.5 rounded text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white">{{ t('Save') }}</button>
+          </div>
         </div>
       </div>
     </div>
@@ -51,7 +106,7 @@
 <script lang="ts">
 import { defineComponent, shallowRef, computed, Component, PropType, nextTick, inject, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AppConfig, updateConfig, saveConfig, pushHostConfig, Config } from '@/web/Config'
+import { AppConfig, updateConfig, saveConfig, pushHostConfig, switchGame, Config } from '@/web/Config'
 import { APP_PATRONS } from '@/assets/data'
 import { Host } from '@/web/background/IPC'
 import type { Widget, WidgetManager, WidgetSpec } from '@/web/overlay/interfaces'
@@ -117,26 +172,37 @@ export default defineComponent({
       props.config.wmWants = 'hide'
     })
 
-    const selectedComponent = shallowRef<Component>(SettingsHotkeys)
+    const selectedComponent = shallowRef<Component>(SettingsGeneral)
+    const searchQuery = shallowRef('')
 
     const podiumVisible = shallowRef(false)
     const patrons = shallowRef<Array<typeof APP_PATRONS['sources']>>([])
 
     const configClone = shallowRef<Config | null>(null)
+    const initialSnapshot = shallowRef('')
     watch(() => props.config.wmWants, (wmWants) => {
       if (wmWants === 'show') {
-        configClone.value = reactive(JSON.parse(JSON.stringify(AppConfig())))
+        const snapshot = JSON.stringify(AppConfig())
+        initialSnapshot.value = snapshot
+        configClone.value = reactive(JSON.parse(snapshot))
+        searchQuery.value = ''
         patrons.value = [1, 2, 3, 4, 5].map(i =>
           shuffle(APP_PATRONS.sources.filter(row => row.style === i))
         )
       } else {
         configClone.value = null
+        initialSnapshot.value = ''
         if (selectedWmId.value != null) {
           selectedWmId.value = null
-          selectedComponent.value = SettingsHotkeys
+          selectedComponent.value = SettingsGeneral
         }
         podiumVisible.value = false
       }
+    })
+
+    const hasUnsavedChanges = computed(() => {
+      if (!configClone.value || !initialSnapshot.value) return false
+      return JSON.stringify(configClone.value) !== initialSnapshot.value
     })
 
     const selectedWmId = shallowRef<number | null>(null)
@@ -153,16 +219,33 @@ export default defineComponent({
       }
     }, { deep: true })
 
-    const menuItems = computed(() => flatJoin(
-      menuByType(configWidget.value?.wmType)
-        .map(group => group.map(component => ({
-          name: t(component.name!),
-          select () { selectedComponent.value = component },
-          isSelected: (selectedComponent.value === component),
-          type: 'menu-item' as const
-        }))),
-      () => ({ type: 'separator' as const })
-    ))
+    const filteredSections = computed(() => {
+      const q = searchQuery.value.toLowerCase()
+      return menuSectionsByType(configWidget.value?.wmType)
+        .map(section => ({
+          label: section.label,
+          items: section.items
+            .map(entry => ({
+              id: entry.id,
+              icon: entry.icon,
+              name: t(entry.component.name!),
+              keywords: entry.keywords,
+              select () { selectedComponent.value = entry.component },
+              isSelected: (selectedComponent.value === entry.component)
+            }))
+            .filter(item =>
+              !q ||
+              item.name.toLowerCase().includes(q) ||
+              item.keywords.includes(q)
+            )
+        }))
+        .filter(section => section.items.length > 0)
+    })
+
+    const totalMenuItems = computed(() =>
+      menuSectionsByType(configWidget.value?.wmType)
+        .reduce((acc, s) => acc + s.items.length, 0)
+    )
 
     return {
       t,
@@ -176,8 +259,18 @@ export default defineComponent({
       cancel () {
         wm.hide(props.config.wmId)
       },
+      selectGame (game: 'poe1' | 'poe2') {
+        if (!configClone.value || configClone.value.game === game) return
+        configClone.value.game = game
+        switchGame(game)
+        configClone.value.windowTitle = AppConfig().windowTitle
+        configClone.value.leagueId = AppConfig().leagueId
+      },
       quit,
-      menuItems,
+      searchQuery,
+      filteredSections,
+      totalMenuItems,
+      hasUnsavedChanges,
       selectedComponent,
       configClone,
       configWidget,
@@ -198,37 +291,69 @@ export default defineComponent({
   }
 })
 
-function menuByType (type?: string) {
-  switch (type) {
-    case 'stash-search':
-      return [[SettingsStashSearch]]
-    case 'timer':
-      return [[SettingsStopwatch]]
-    case 'currency-ticker':
-      return [[SettingsCurrencyTicker]]
-    case 'item-check':
-      return [[SettingsItemcheck, SettingsMaps]]
-    case 'price-check':
-      return [[SettingsPricecheck]]
-    case 'item-search':
-      return [[SettingsItemSearch]]
-    default:
-      return [
-        [SettingsHotkeys, SettingsChat],
-        [SettingsGeneral],
-        [SettingsPricecheck, SettingsMaps, SettingsItemcheck],
-        [SettingsDebug, SettingsAbout]
-      ]
-  }
+interface IMenuEntry {
+  id: string
+  icon: string
+  keywords: string
+  component: Component
 }
 
-function flatJoin<T, J> (arr: T[][], joinEl: () => J) {
-  const out: Array<T | J> = []
-  for (const nested of arr) {
-    out.push(...nested)
-    out.push(joinEl())
+interface IMenuSection {
+  label: string
+  items: IMenuEntry[]
+}
+
+function menuByType (type?: string): Component[][] {
+  return menuSectionsByType(type).map(s => s.items.map(i => i.component))
+}
+
+function menuSectionsByType (type?: string): IMenuSection[] {
+  switch (type) {
+    case 'stash-search':
+      return [{ label: 'Widget', items: [{ id: 'stash', icon: 'fa-box-open', keywords: 'stash search', component: SettingsStashSearch }] }]
+    case 'timer':
+      return [{ label: 'Widget', items: [{ id: 'timer', icon: 'fa-stopwatch', keywords: 'timer stopwatch', component: SettingsStopwatch }] }]
+    case 'currency-ticker':
+      return [{ label: 'Widget', items: [{ id: 'ticker', icon: 'fa-exchange-alt', keywords: 'currency ticker cambio divine exalted', component: SettingsCurrencyTicker }] }]
+    case 'item-check':
+      return [{
+        label: 'Widget',
+        items: [
+          { id: 'item-check', icon: 'fa-search', keywords: 'item check', component: SettingsItemcheck },
+          { id: 'maps', icon: 'fa-map', keywords: 'maps waystones', component: SettingsMaps }
+        ]
+      }]
+    case 'price-check':
+      return [{ label: 'Widget', items: [{ id: 'price-check', icon: 'fa-coins', keywords: 'price check trade dps', component: SettingsPricecheck }] }]
+    case 'item-search':
+      return [{ label: 'Widget', items: [{ id: 'item-search', icon: 'fa-list', keywords: 'item search', component: SettingsItemSearch }] }]
+    default:
+      return [
+        {
+          label: 'Essencial',
+          items: [
+            { id: 'general', icon: 'fa-sliders-h', keywords: 'geral general game league liga poe1 poe2 language idioma', component: SettingsGeneral },
+            { id: 'hotkeys', icon: 'fa-keyboard', keywords: 'hotkeys atalhos teclas shortcut', component: SettingsHotkeys },
+            { id: 'price-check', icon: 'fa-coins', keywords: 'price check trade dps tier filtro moeda currency', component: SettingsPricecheck }
+          ]
+        },
+        {
+          label: 'Ferramentas',
+          items: [
+            { id: 'item-check', icon: 'fa-search', keywords: 'item check wiki poedb', component: SettingsItemcheck },
+            { id: 'maps', icon: 'fa-map', keywords: 'maps mapas waystones mods', component: SettingsMaps },
+            { id: 'chat', icon: 'fa-comment-dots', keywords: 'chat comandos whisper', component: SettingsChat }
+          ]
+        },
+        {
+          label: 'Sistema',
+          items: [
+            { id: 'debug', icon: 'fa-bug', keywords: 'debug log logs', component: SettingsDebug },
+            { id: 'about', icon: 'fa-info-circle', keywords: 'about sobre versao version', component: SettingsAbout }
+          ]
+        }
+      ]
   }
-  return out.slice(0, -1)
 }
 </script>
 
@@ -236,43 +361,59 @@ function flatJoin<T, J> (arr: T[][], joinEl: () => J) {
 .window {
   position: absolute;
   top: 0; bottom: 0; left: 0; right: 0;
-  margin: 0 auto;
-  max-width: 50rem;
-  max-height: 38rem;
+  margin: auto;
+  max-width: 64rem;
+  max-height: min(46rem, 92vh);
   overflow: hidden;
-  @apply bg-gray-800;
-  @apply rounded-b;
+  @apply bg-gray-800 border border-gray-700 shadow-2xl;
+  @apply rounded;
   &:global {
     animation-name: slideInDown;
-    animation-duration: 1s;
+    animation-duration: 0.35s;
   }
 }
 
-.menu-item {
-  text-align: left;
-  @apply p-2;
-  line-height: 1;
-  @apply text-gray-600;
-  @apply rounded-l;
-
+.gameBtn {
+  @apply text-xs font-medium py-1 rounded text-gray-400 transition-colors;
   &:hover {
     @apply text-gray-100;
   }
+}
+.gameBtnActive {
+  @apply bg-gray-700 text-white shadow-sm;
+}
+.gameBtnActivePoe2 {
+  @apply bg-orange-600 text-white shadow-sm;
+}
+
+.menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+  @apply px-2.5 py-2 text-sm;
+  line-height: 1.2;
+  @apply text-gray-400;
+  @apply rounded transition-colors;
+
+  &:hover {
+    @apply text-gray-100 bg-gray-800;
+  }
 
   &.active {
-    @apply text-gray-400;
-    @apply bg-gray-800;
+    @apply text-white bg-gray-800 font-medium;
   }
 }
 
 .quit-btn {
-  @apply text-gray-600;
+  width: 100%;
+  @apply text-gray-400 text-xs;
   @apply border border-gray-800;
-  @apply p-1 mt-2 mr-2 rounded;
+  @apply py-1.5 px-2 rounded transition-colors;
 
   &:hover {
-    @apply text-red-400;
-    @apply border-red-400;
+    @apply text-red-400 border-red-500 bg-gray-800;
   }
 }
 

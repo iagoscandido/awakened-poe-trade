@@ -1,18 +1,28 @@
 <template>
-  <div class="max-w-md p-2">
-    <div class="mb-2 bg-gray-700 rounded px-2 py-1 leading-none">
-      <i class="fas fa-info-circle"></i> {{ t('settings.clear_hotkey') }}
+  <div class="max-w-2xl p-4 space-y-4">
+    <div class="bg-blue-950/60 border border-blue-800/60 text-blue-200 rounded-lg px-3 py-2 text-xs flex items-center gap-2">
+      <i class="fas fa-info-circle text-blue-400" />
+      <span>{{ t('settings.clear_hotkey') }}</span>
     </div>
-    <div class="flex flex-col gap-4 mb-8">
-      <HotkeysGeneric :hotkeys="hotkeys" />
-    </div>
-    <div class="mb-8 flex">
-      <label class="flex-1">{{ t('settings.stash_scroll') }}</label>
-      <div class="flex gap-x-4">
+    <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-4">
+      <div>
+        <h3 class="text-sm font-semibold text-gray-100">Atalhos de Teclado</h3>
+        <p class="text-xs text-gray-400 mt-0.5">Configure as teclas para consultar preços, abrir o overlay e inspecionar itens.</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        <HotkeysGeneric :hotkeys="hotkeys" />
+      </div>
+    </section>
+    <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 flex items-center justify-between gap-4">
+      <div>
+        <label class="text-sm font-medium text-gray-100 block">{{ t('settings.stash_scroll') }}</label>
+        <p class="text-xs text-gray-400 mt-0.5">Permite alternar abas do baú usando a roda do mouse.</p>
+      </div>
+      <div class="flex gap-x-4 shrink-0">
         <ui-radio v-model="stashScroll" :value="true" class="font-poe">Ctrl + MouseWheel</ui-radio>
         <ui-radio v-model="stashScroll" :value="false">{{ t('Disabled') }}</ui-radio>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 

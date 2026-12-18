@@ -52,6 +52,8 @@ CSC_NAME="Certificate name in Keychain" npm run package
 
 # CI, Pull Requests & Releases
 
+For the complete step-by-step operational guide (branches, PRs, manual packaging and Release Please cuts), see [WORKFLOW_GUIDE.md](WORKFLOW_GUIDE.md).
+
 - Never push directly to `master`. Open a Pull Request from a focused branch and merge using **Rebase and merge** (linear history).
 - Required PR checks (`.github/workflows/main.yml`):
   - `renderer`: `npm run lint`, `npm run build`, `npm test` (Vitest) and `python3 -I map/_tools/links.py map`.

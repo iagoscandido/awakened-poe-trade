@@ -20,6 +20,7 @@ Electron overlay for Path of Exile: a hotkey copies the hovered item, the app pa
 | need to understand a type, module or widget | [map/AGENTS.md](map/AGENTS.md) |
 | about to change something and want the blast radius | [map/AGENTS.md](map/AGENTS.md), then its effects index |
 | run, build or package the app | [DEVELOPING.md](DEVELOPING.md) |
+| branches, PRs, package and release workflow | [WORKFLOW_GUIDE.md](WORKFLOW_GUIDE.md) |
 | CI behaviour | `.github/workflows/main.yml` |
 
 ## Commands

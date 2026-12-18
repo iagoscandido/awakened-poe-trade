@@ -10,3 +10,9 @@ Funcionalidades atualmente exibidas como desabilitadas (`Em breve`) no modo **Po
    - Adaptar a lista de modificadores perigosos de mapas para os modificadores reais de Waystones do PoE 2 (usando `poe2db.tw`).
 4. **Delve Grid (`delve-grid`)**
    - Avaliar se permanece exclusivo do PoE 1 ou se será substituído por uma ferramenta de Atlas do PoE 2.
+
+## Produto & Identidade Visual
+
+5. **Rebranding Completo**
+   - Remover toda a identidade visual, textos, ícones e referências legadas do Awakened PoE Trade (incluindo reformulação total da seção *Sobre*, título da janela, `productName` no `electron-builder.yml`, ícones e links de atualização/Patreon).
+   - Definir nova marca, logo, paleta e tela *Sobre* própria.

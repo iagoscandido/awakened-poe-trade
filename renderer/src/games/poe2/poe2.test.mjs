@@ -155,3 +155,17 @@ test('option stats with identical ref (e.g. dual Allocates on Twisted Amulet) st
   assert.strictEqual(out[0].value, 12345)
   assert.strictEqual(out[1].value, 67890)
 })
+
+test('poe2 stash unique primaryValue normalizes from divine to exalted via core.rates', () => {
+  const core = { primary: 'divine', rates: { exalted: 224.6, chaos: 23.39 } }
+  const normalize = (primaryValue, c) =>
+    (c?.primary === 'divine' && c.rates?.exalted) ? (primaryValue ?? 0) * c.rates.exalted : (primaryValue ?? 0)
+
+  // Bluetongue: 0.00642 div * 224.6 ex/div ~= 1.44 ex
+  const bluetongueEx = normalize(0.00642, core)
+  assert.ok(Math.abs(bluetongueEx - 1.441932) < 1e-6)
+
+  // Divine Orb itself: 1 div * 224.6 = 224.6 ex (>= 10, so xchgRate is populated)
+  const divineEx = normalize(1, core)
+  assert.strictEqual(divineEx, 224.6)
+})

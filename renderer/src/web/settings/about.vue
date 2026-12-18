@@ -1,27 +1,39 @@
 <template>
-  <div class="p-2 flex flex-col h-full items-center">
-    <div class="flex flex-col items-center p-2 mb-4">
-      <img class="w-12 h-12" src="/images/TransferOrb.png">
-      <p class="text-base">Awakened PoE Trade</p>
-      <p class="">{{ t('app.version', [version]) }}</p>
-      <div class="flex gap-2">
-        <a class="border-b" href="https://github.com/SnosMe/awakened-poe-trade/releases" target="_blank">{{ t('app.release_notes') }}</a>
-        <a class="border-b" href="https://github.com/SnosMe/awakened-poe-trade/issues" target="_blank">{{ t('app.report_bug') }}</a>
+  <div class="max-w-2xl p-4 space-y-4">
+    <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 flex flex-col items-center text-center">
+      <img class="w-12 h-12 mb-2" src="/images/TransferOrb.png">
+      <p class="text-base font-semibold text-gray-100">Awakened PoE Trade</p>
+      <p class="text-xs text-gray-400 mt-0.5">{{ t('app.version', [version]) }}</p>
+      <div class="flex gap-4 mt-3 text-xs">
+        <a class="text-blue-400 hover:text-blue-300 border-b border-blue-400/40" href="https://github.com/iagoscandido/awakened-poe-trade/releases" target="_blank">{{ t('app.release_notes') }}</a>
+        <a class="text-blue-400 hover:text-blue-300 border-b border-blue-400/40" href="https://github.com/iagoscandido/awakened-poe-trade/issues" target="_blank">{{ t('app.report_bug') }}</a>
       </div>
-    </div>
-    <div class="border border-gray-600 rounded p-2 whitespace-nowrap min-w-min w-72">
-      <p>{{ info.str1 }}</p>
-      <p>{{ info.str2 }}</p>
+    </section>
+
+    <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-2">
+      <div class="text-sm font-semibold text-gray-100">Iago da Silva Candido</div>
+      <div class="flex flex-col gap-1.5 text-xs text-gray-300">
+        <a class="inline-flex items-center gap-2 hover:text-white" href="https://github.com/iagoscandido" target="_blank">
+          <i class="fab fa-github w-4 text-center text-gray-400" />
+          <span>github.com/iagoscandido</span>
+        </a>
+        <a class="inline-flex items-center gap-2 hover:text-white" href="https://www.linkedin.com/in/iago-da-silva-candido/" target="_blank">
+          <i class="fab fa-linkedin w-4 text-center text-blue-400" />
+          <span>linkedin.com/in/iago-da-silva-candido</span>
+        </a>
+        <a class="inline-flex items-center gap-2 hover:text-white" href="mailto:iago.scandido3@gmail.com">
+          <i class="fas fa-envelope w-4 text-center text-gray-400" />
+          <span class="select-all">iago.scandido3@gmail.com</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-1.5">
+      <p class="text-sm text-gray-100">{{ info.str1 }}</p>
+      <p class="text-xs text-gray-400">{{ info.str2 }}</p>
       <button v-if="info.action" @click="info.action"
-        class="btn w-full mt-1">{{ info.actionText }}</button>
-    </div>
-    <div class="text-center mt-auto py-8">
-      <p>{{ t('app.contact_me') }} <br><span class="font-sans text-gray-500 select-all">&lt;@295216259795124225&gt;</span></p>
-      <ul class="flex gap-4">
-        <li><img class="rounded inline" src="/images/dc_tft.gif"> <a class="border-b" href="https://discord.gg/tftrove" target="_blank">The Forbidden Trove</a></li>
-        <li><img class="rounded inline" src="/images/dc_reddit.png"> <a class="border-b" href="https://discord.gg/pathofexile" target="_blank">r/pathofexile</a></li>
-      </ul>
-    </div>
+        class="btn mt-2">{{ info.actionText }}</button>
+    </section>
   </div>
 </template>
 

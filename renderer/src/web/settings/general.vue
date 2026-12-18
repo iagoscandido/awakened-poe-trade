@@ -16,7 +16,7 @@
             :class="game === 'poe1' ? 'bg-gray-600 text-white' : 'text-gray-400 hover:text-gray-200'">Path of Exile 1</button>
           <button type="button" @click="game = 'poe2'"
             class="px-3.5 py-1.5 rounded text-xs font-medium transition-colors"
-            :class="game === 'poe2' ? 'bg-orange-600 text-white' : 'text-gray-400 hover:text-gray-200'">Path of Exile 2</button>
+            :class="game === 'poe2' ? 'bg-orange-600 text-white' : 'text-white/70 hover:text-white'">Path of Exile 2</button>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-4 pt-1">

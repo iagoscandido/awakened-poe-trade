@@ -58,6 +58,45 @@ export function normalizePoe2PrimaryValue (
   return value
 }
 
+export interface IHourlyVolumeDisplay {
+  text: string
+  liquidity: 'high' | 'medium' | 'low'
+  label: string
+}
+
+/**
+ * Formats an hourly trade volume (in Exalted Orbs/hour) with a liquidity tier.
+ * @param hourlyExalted - Normalized hourly volume in Exalted Orbs.
+ * @param divRate - Current Exalted-per-Divine exchange rate, if available.
+ * @returns Formatted text and liquidity classification.
+ */
+export function formatHourlyVolume (
+  hourlyExalted: number,
+  divRate: number | undefined
+): IHourlyVolumeDisplay {
+  let text: string
+  if (divRate && divRate > 0 && hourlyExalted >= divRate) {
+    const divPerHour = hourlyExalted / divRate
+    text = divPerHour >= 10
+      ? `${Math.round(divPerHour)} div/h`
+      : `${divPerHour.toFixed(1)} div/h`
+  } else if (hourlyExalted >= 1000) {
+    text = `${(hourlyExalted / 1000).toFixed(1)}k ex/h`
+  } else if (hourlyExalted >= 1) {
+    text = `${Math.round(hourlyExalted)} ex/h`
+  } else {
+    text = '< 1 ex/h'
+  }
+
+  if (hourlyExalted >= 100) {
+    return { text, liquidity: 'high', label: 'Alta' }
+  }
+  if (hourlyExalted >= 15) {
+    return { text, liquidity: 'medium', label: 'Média' }
+  }
+  return { text, liquidity: 'low', label: 'Baixa' }
+}
+
 /**
  * Fetches PoE 2 economy snapshots from `poe.ninja` Currency Exchange and Stash
  * (Uniques) endpoints and normalizes them into `IPriceDatabaseEntry[]`.
@@ -78,7 +117,12 @@ export async function loadPoe2NinjaPrices (
       const data = await resp.json() as {
         core?: IPoe2NinjaCore
         items?: Array<{ id: string, name: string }>
-        lines?: Array<{ id: string, primaryValue?: number, sparkline?: { data?: Array<number | null> } }>
+        lines?: Array<{
+          id: string
+          primaryValue?: number
+          volumePrimaryValue?: number
+          sparkline?: { data?: Array<number | null> }
+        }>
       }
       const nameById = new Map([
         ...(data.core?.items ?? []),
@@ -87,11 +131,15 @@ export async function loadPoe2NinjaPrices (
       const lines = (data.lines ?? [])
         .map(line => {
           const name = nameById.get(line.id) ?? line.id
+          const hourlyVolume = (typeof line.volumePrimaryValue === 'number' && line.volumePrimaryValue > 0)
+            ? normalizePoe2PrimaryValue(line.volumePrimaryValue, data.core) / 24
+            : undefined
           return JSON.stringify({
             name,
             variant: undefined,
             chaos: normalizePoe2PrimaryValue(line.primaryValue, data.core),
-            graph: line.sparkline?.data ?? []
+            graph: line.sparkline?.data ?? [],
+            volume: hourlyVolume
           })
         })
         .join('\n')

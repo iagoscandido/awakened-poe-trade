@@ -11,6 +11,7 @@ interface NinjaDenseInfo {
   graph: Array<number | null>
   name: string
   variant?: string
+  volume?: number
 }
 
 type PriceDatabase = Array<{ ns: string, url: string, lines: string }>

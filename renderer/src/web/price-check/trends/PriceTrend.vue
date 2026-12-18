@@ -26,6 +26,15 @@
             <span>{{ trend.change.text }}</span>
           </div>
           <div class="text-xs text-gray-500 leading-none">{{ t(':graph_7d') }}</div>
+          <div v-if="trend.hourlyVolume" class="text-xs leading-tight mt-0.5 whitespace-nowrap">
+            <span class="text-gray-300">{{ trend.hourlyVolume.text }}</span>
+            <span class="mx-1 text-gray-600">·</span>
+            <span :class="{
+              'text-green-400': trend.hourlyVolume.liquidity === 'high',
+              'text-yellow-400': trend.hourlyVolume.liquidity === 'medium',
+              'text-gray-500': trend.hourlyVolume.liquidity === 'low'
+            }">{{ trend.hourlyVolume.label }}</span>
+          </div>
         </div>
         <div v-if="trend.change" class="w-12 h-8">
           <vue-apexcharts
@@ -62,6 +71,7 @@
 import { defineComponent, PropType, computed, watch } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import { usePoeninja } from '@/web/background/Prices'
+import { formatHourlyVolume } from '@/games/poe2/prices'
 import { isValuableBasetype, getDetailsId } from './getDetailsId'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
 import VueApexcharts from 'vue3-apexcharts'
@@ -88,7 +98,7 @@ export default defineComponent({
   },
   setup (props) {
     const { t } = useI18nNs('trade_result')
-    const { findPriceByQuery, autoCurrency } = usePoeninja()
+    const { findPriceByQuery, autoCurrency, xchgRate } = usePoeninja()
 
     watch(() => props.item, (item) => {
       slowdown.reset(item)
@@ -106,6 +116,9 @@ export default defineComponent({
       return {
         price: price,
         change: deltaFromGraph(trend.graph),
+        hourlyVolume: (typeof trend.volume === 'number' && trend.volume > 0)
+          ? formatHourlyVolume(trend.volume, xchgRate.value)
+          : undefined,
         url: trend.url
       }
     })

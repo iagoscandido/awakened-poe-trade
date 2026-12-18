@@ -183,3 +183,27 @@ test('poe2 stash unique primaryValue normalizes from divine to exalted via core.
   }).replace(':0}', ':')
   assert.ok(serializedLine.includes(searchString))
 })
+
+test('poe2 hourly volume formats div/h, ex/h and liquidity tiers cleanly', () => {
+  const format = (hourlyExalted, divRate) => {
+    let text
+    if (divRate && divRate > 0 && hourlyExalted >= divRate) {
+      const divPerHour = hourlyExalted / divRate
+      text = divPerHour >= 10 ? `${Math.round(divPerHour)} div/h` : `${divPerHour.toFixed(1)} div/h`
+    } else if (hourlyExalted >= 1000) {
+      text = `${(hourlyExalted / 1000).toFixed(1)}k ex/h`
+    } else if (hourlyExalted >= 1) {
+      text = `${Math.round(hourlyExalted)} ex/h`
+    } else {
+      text = '< 1 ex/h'
+    }
+    if (hourlyExalted >= 100) return { text, liquidity: 'high', label: 'Alta' }
+    if (hourlyExalted >= 15) return { text, liquidity: 'medium', label: 'Média' }
+    return { text, liquidity: 'low', label: 'Baixa' }
+  }
+
+  assert.deepStrictEqual(format(500, 250), { text: '2.0 div/h', liquidity: 'high', label: 'Alta' })
+  assert.deepStrictEqual(format(125, 250), { text: '125 ex/h', liquidity: 'high', label: 'Alta' })
+  assert.deepStrictEqual(format(40, 250), { text: '40 ex/h', liquidity: 'medium', label: 'Média' })
+  assert.deepStrictEqual(format(0.4, 250), { text: '< 1 ex/h', liquidity: 'low', label: 'Baixa' })
+})

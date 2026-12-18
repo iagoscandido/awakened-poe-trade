@@ -58,3 +58,12 @@ jobs:
     - name: Hash
       if: ${{ startsWith(matrix.os, 'macos') }}
       run: cat ./main/dist/latest-mac.yml
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v7
+      with:
+        name: build-${{ matrix.os }}
+        path: |
+          ./main/dist/*.exe
+          ./main/dist/*.AppImage
+          ./main/dist/*.dmg
+        retention-days: 7

@@ -15,6 +15,7 @@ import { magicBasetype } from './magic-name'
 import { isModInfoLine, groupLinesByMod, parseModInfoLine, parseModType, ModifierInfo, ParsedModifier, ENCHANT_LINE, SCOURGE_LINE, IMPLICIT_LINE } from './advanced-mod-desc'
 import { calcPropPercentile, QUALITY_STATS } from './calc-q20'
 import { Host } from '@/web/background/IPC'
+import { parsePoe2SectionProps, parsePoe2ElementalDamageLine } from '@/games/poe2/parser'
 
 type SectionParseResult =
   | 'SECTION_PARSED'
@@ -95,28 +96,8 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
 
 const VALUE_AUGMENTED = ' (augmented)'
 
-/**
- * Parses Path of Exile 2 specific property lines (`Waystone Tier:` and `Spirit:`)
- * without consuming sections that belong to PoE 1 parsers.
- * @param section - Lines of the current item tooltip section.
- * @param item - Mutable parser state.
- * @returns `'SECTION_SKIPPED'` so other property parsers can still inspect remaining lines.
- */
 function parsePoe2Props (section: string[], item: ParserState): SectionParseResult {
-  for (const line of section) {
-    if (line.startsWith('Waystone Tier: ')) {
-      const tier = Number(line.slice('Waystone Tier: '.length).replace(VALUE_AUGMENTED, ''))
-      if (!Number.isNaN(tier)) {
-        item.waystoneTier = tier
-        item.mapTier = tier
-      }
-    } else if (line.startsWith('Spirit: ')) {
-      const spirit = Number(line.slice('Spirit: '.length).replace(VALUE_AUGMENTED, ''))
-      if (!Number.isNaN(spirit)) {
-        item.spirit = spirit
-      }
-    }
-  }
+  parsePoe2SectionProps(section, item)
   return 'SECTION_SKIPPED'
 }
 
@@ -711,14 +692,10 @@ function parseWeapon (section: string[], item: ParsedItem) {
 
       isParsed = 'SECTION_PARSED'; continue
     }
-    for (const prefix of ['Fire Damage: ', 'Cold Damage: ', 'Lightning Damage: ']) {
-      if (line.startsWith(prefix)) {
-        const avg = getRollOrMinmaxAvg(
-          line.slice(prefix.length).split('-').map(str => parseInt(str, 10))
-        )
-        item.weaponELEMENTAL = (item.weaponELEMENTAL ?? 0) + avg
-        isParsed = 'SECTION_PARSED'
-      }
+    const poe2EleAvg = parsePoe2ElementalDamageLine(line)
+    if (poe2EleAvg !== undefined) {
+      item.weaponELEMENTAL = (item.weaponELEMENTAL ?? 0) + poe2EleAvg
+      isParsed = 'SECTION_PARSED'
     }
   }
 

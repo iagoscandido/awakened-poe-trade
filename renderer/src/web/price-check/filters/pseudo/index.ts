@@ -1,4 +1,5 @@
 import { stat, pseudoStatByRef } from '@/assets/data'
+import { matchesStatRef } from '@/games/poe2/filters'
 import { ItemRarity } from '@/parser/ParsedItem'
 import { ModifierType, StatCalculated, StatSource } from '@/parser/modifiers'
 import { calculatedStatToFilter, FiltersCreationContext } from '../create-stat-filters'
@@ -312,8 +313,7 @@ export function filterPseudo (ctx: FiltersCreationContext) {
   rulesLoop:
   for (const rule of PSEUDO_RULES) {
     const sources = filterPseudoSources(ctx.statsByType, ({ stat }, source) => {
-      const info = rule.stats.find(info =>
-        info.ref === stat.ref || info.ref.replace(/^\+/, '') === stat.ref)
+      const info = rule.stats.find(info => matchesStatRef(info.ref, stat.ref))
       if (!info) return null
 
       const multi = info.multiplier ?? 1
@@ -330,8 +330,7 @@ export function filterPseudo (ctx: FiltersCreationContext) {
 
     if (rule.stats.some(s => s.required)) {
       for (const stat of rule.stats) {
-        if (stat.required && !sources.some(source =>
-          source.stat.stat.ref === stat.ref || source.stat.stat.ref === stat.ref.replace(/^\+/, ''))) {
+        if (stat.required && !sources.some(source => matchesStatRef(stat.ref, source.stat.stat.ref))) {
           continue rulesLoop
         }
       }

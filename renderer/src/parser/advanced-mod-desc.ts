@@ -1,6 +1,7 @@
 import { CLIENT_STRINGS as _$ } from '@/assets/data'
 import { AppConfig } from '@/web/Config'
 import { getGameAdapter } from '@/games'
+import { resolvePoe2ModHeaderType } from '@/games/poe2/parser'
 import type { ParsedStat } from './stat-translations'
 import { ModifierType, ModifierMechanic } from './modifiers'
 
@@ -57,28 +58,25 @@ export function parseModInfoLine (line: string): ModifierInfo {
       throw new Error('Invalid regex for mod info line')
     }
 
-    switch (match.groups!.type) {
-      case 'Enchant Modifier':
-        type = ModifierType.Enchant; break
-      case 'Rune Modifier':
-        type = ModifierType.Rune; break
-      case 'Fractured Modifier':
-        type = ModifierType.Fractured; break
-      case 'Crafted Modifier':
-        type = ModifierType.Crafted; break
-      case _$.IMPLICIT_MODIFIER:
-      case _$.CORRUPTED_IMPLICIT:
-      case _$.VESTIGIAL_IMPLICIT:
-        type = ModifierType.Implicit; break
-      case _$.FRACTURED_PREFIX:
-      case _$.FRACTURED_SUFFIX:
-        type = ModifierType.Fractured; break
-      case _$.CRAFTED_PREFIX:
-      case _$.CRAFTED_SUFFIX:
-        type = ModifierType.Crafted; break
-      case _$.RARE_ONLY_PREFIX:
-      case _$.RARE_ONLY_SUFFIX:
-        mechanic = ModifierMechanic.RareOnly; break
+    const poe2Type = resolvePoe2ModHeaderType(match.groups!.type)
+    if (poe2Type !== undefined) {
+      type = poe2Type
+    } else {
+      switch (match.groups!.type) {
+        case _$.IMPLICIT_MODIFIER:
+        case _$.CORRUPTED_IMPLICIT:
+        case _$.VESTIGIAL_IMPLICIT:
+          type = ModifierType.Implicit; break
+        case _$.FRACTURED_PREFIX:
+        case _$.FRACTURED_SUFFIX:
+          type = ModifierType.Fractured; break
+        case _$.CRAFTED_PREFIX:
+        case _$.CRAFTED_SUFFIX:
+          type = ModifierType.Crafted; break
+        case _$.RARE_ONLY_PREFIX:
+        case _$.RARE_ONLY_SUFFIX:
+          mechanic = ModifierMechanic.RareOnly; break
+      }
     }
 
     switch (match.groups!.type) {

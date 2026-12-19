@@ -18,9 +18,10 @@ Allows pricing or starring items without having them in inventory to `Ctrl+C`, a
 
 ## Shape
 
-- Single-file Vue component (`renderer/src/web/item-search/WidgetItemSearch.vue`, 398 lines), registered in `widget-registry.ts:27`.
+- Single-file Vue component (`renderer/src/web/item-search/WidgetItemSearch.vue`), registered in `widget-registry.ts:28`.
+- Search, pinning, and OCR fuzzy matching extracted into `renderer/src/web/item-search/search-logic.ts` (`ISelectedItem`, `useSelectedItems`, `findItems`, `fuzzyFindHeistGem`).
 
-Citations: `renderer/src/web/item-search/WidgetItemSearch.vue:1`, `renderer/src/web/overlay/widget-registry.ts:27`
+Citations: `renderer/src/web/item-search/WidgetItemSearch.vue`, `renderer/src/web/item-search/search-logic.ts`, `renderer/src/web/overlay/widget-registry.ts:28`
 
 ## Connected to
 

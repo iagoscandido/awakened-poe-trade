@@ -18,10 +18,13 @@ The top-level Vue overlay shell (`OverlayWindow.vue`) that manages widget lifecy
 
 ## Shape
 
-- Single-file Vue component (`renderer/src/web/overlay/OverlayWindow.vue`, 309 lines).
+- Single-file Vue component (`renderer/src/web/overlay/OverlayWindow.vue`).
+- Extracted helpers/composables:
+  - `renderer/src/web/overlay/useWidgetManager.ts` (`WidgetManager`, visibility state, z-ordering, `poePanelWidth`)
+  - `renderer/src/web/overlay/slice-lines.ts` (`sliceLastLines`)
 - Mounted by `renderer/src/web/App.vue`.
 
-Citations: `renderer/src/web/overlay/OverlayWindow.vue:1`, `renderer/src/web/App.vue:1`
+Citations: `renderer/src/web/overlay/OverlayWindow.vue`, `renderer/src/web/overlay/useWidgetManager.ts`, `renderer/src/web/App.vue:1`
 
 ## Connected to
 

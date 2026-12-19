@@ -1,4 +1,15 @@
 import type { IGameAdapter, IGameLeague } from './types'
+import {
+  parsePoe2ElementalDamageLine,
+  parsePoe2SectionProps,
+  resolvePoe2ModHeaderType
+} from './poe2/parser'
+import {
+  formatHourlyVolume,
+  getPoe2ExchangeOverviewUrl,
+  getPoe2StashOverviewUrl,
+  loadPoe2NinjaPrices
+} from './poe2/prices'
 
 interface IPoe2LeaguesResponse {
   result: Array<{
@@ -39,6 +50,9 @@ export const poe2Adapter: IGameAdapter = {
   },
   shouldValidateDelayedStats: false,
   supportsBlightedMaps: false,
+  shouldHideFixedStats: false,
+  shouldHideUniqueBaseImplicits: false,
+  showLowModTiers: true,
 
   resolveDataPath (): string {
     return 'poe2/en'
@@ -51,6 +65,17 @@ export const poe2Adapter: IGameAdapter = {
       MAP_TIER: fallback.MAP_TIER,
       UNIDENTIFIED: fallback.UNIDENTIFIED
     }
+  },
+
+  parseSectionProps: parsePoe2SectionProps,
+
+  parseElementalDamageLine: parsePoe2ElementalDamageLine,
+
+  resolveModHeaderType: resolvePoe2ModHeaderType,
+
+  formatModTierLabel (tier, generation) {
+    const prefix = generation === 'prefix' ? 'P' : generation === 'suffix' ? 'S' : 'T'
+    return `${prefix}${tier}`
   },
 
   getLeaguesUrl (apiHost: string): string {
@@ -95,14 +120,18 @@ export const poe2Adapter: IGameAdapter = {
   },
 
   getPoeNinjaExchangeOverviewUrl (leagueId: string, type: string): string {
-    return `poe.ninja/poe2/api/economy/exchange/current/overview?league=${leagueId}&type=${type}`
+    return getPoe2ExchangeOverviewUrl(leagueId, type)
   },
 
   getPoeNinjaStashOverviewUrl (leagueId: string, type: string): string {
-    return `poe.ninja/poe2/api/economy/stash/current/item/overview?league=${leagueId}&type=${type}`
+    return getPoe2StashOverviewUrl(leagueId, type)
   },
 
   getPoeNinjaWebUrl (leagueSlug: string, categoryUrl: string, detailsId: string): string {
     return `https://poe.ninja/poe2/economy/${leagueSlug}/${categoryUrl}/${detailsId}`
-  }
+  },
+
+  formatTradeVolume: formatHourlyVolume,
+
+  loadNinjaPrices: loadPoe2NinjaPrices
 }

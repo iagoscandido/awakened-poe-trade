@@ -18,10 +18,13 @@ Every widget shares overlay positioning, drag-to-move, z-order, and visibility b
 
 ## Shape
 
-- Single-file Vue component (`renderer/src/web/overlay/Widget.vue`, 328 lines).
+- Single-file Vue component (`renderer/src/web/overlay/Widget.vue`).
+- Extracted helpers/composables:
+  - `renderer/src/web/overlay/widget-geometry.ts` (`computeMoverPosition`, `computeWidgetPosition`, `computeActionsPosition`, `resolveShownHandles`)
+  - `renderer/src/web/overlay/useWidgetDrag.ts` (`useRemovable`, `updateAnchorPosition`)
 - Paired with widget config interfaces in `renderer/src/web/overlay/widgets.ts` and `interfaces.ts`.
 
-Citations: `renderer/src/web/overlay/Widget.vue:1`, `renderer/src/web/overlay/widgets.ts:1`
+Citations: `renderer/src/web/overlay/Widget.vue`, `renderer/src/web/overlay/widget-geometry.ts`, `renderer/src/web/overlay/useWidgetDrag.ts`
 
 ## Connected to
 

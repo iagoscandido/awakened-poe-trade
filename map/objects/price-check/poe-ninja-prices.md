@@ -28,7 +28,7 @@ Citations: `renderer/src/web/background/Prices.ts:24-30`, `renderer/src/web/back
 
 - **owns:** `CurrencyValue`
 - **owned-by:** none (global VueUse state)
-- **joins:** [Leagues](../config-data/leagues.md), `renderer/src/web/price-check/trends/PriceTrend.vue`, `renderer/src/web/price-check/trends/getDetailsId.ts`, `renderer/src/web/ui/ItemQuickPrice.vue`
+- **joins:** [Leagues](../config-data/leagues.md), `renderer/src/games/poe2/prices.ts`, `renderer/src/games/types.ts` (`IGameAdapter.loadNinjaPrices`, `formatTradeVolume`), `renderer/src/web/price-check/trends/PriceTrend.vue`, `renderer/src/web/price-check/trends/getDetailsId.ts`, `renderer/src/web/ui/ItemQuickPrice.vue`
 - **looks-like-but-is-not:** [Trade query](trade-query.md) (live official trade listings, not poe.ninja aggregates)
 
 ## If you change this

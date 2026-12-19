@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: renderer/src/web/item-search/WidgetItemSearch.vue
 description: search by name widget
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # Item search

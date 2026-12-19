@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: renderer/src/web/background/Prices.ts
 description: background price data from poe.ninja
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # poe.ninja prices

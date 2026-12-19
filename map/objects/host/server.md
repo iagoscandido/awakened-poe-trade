@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: main/src/server.ts
 description: HTTP + WebSocket server the renderer connects to
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # Server

@@ -2,7 +2,7 @@
 type: process
 status: verified
 description: hotkey copies item, parses it, builds filters, and queries trade
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 consumes:
   - ../objects/ipc/shortcut-action.md
   - ../objects/host/host-clipboard.md
@@ -29,9 +29,9 @@ Global key capture and clipboard polling require OS access in `main/`, while par
 
 1. `Shortcuts` catches the `copy-item` hotkey (`ipc/types.ts:17-19`) and reads clipboard text via `HostClipboard` (`main/src/shortcuts/HostClipboard.ts:13`).
 2. `Server` emits `MAIN->CLIENT::item-text` with `target: 'price-check'`, clipboard text, and cursor position (`ipc/types.ts:144-151`).
-3. `PriceCheckWindow.vue` receives the event and calls `parseClipboard` (`renderer/src/parser/Parser.ts:96`) to produce a `ParsedItem`.
-4. `CheckedItem.vue` builds filter tabs via `createPresets` (`renderer/src/web/price-check/filters/create-presets.ts:14`), which calls `createFilters` and `initUiModFilters` (including `filterPseudo`).
-5. `TradeListing.vue` or `TradeBulk.vue` queries `pathofexile-trade.ts` (`:273`, `:785`, `:819`) or `pathofexile-bulk.ts` (`:140`) through `RateLimiter`, while `PriceTrend.vue` reads `usePoeninja`.
+3. `PriceCheckWindow.vue` receives the event and calls `parseClipboard` (`renderer/src/parser/Parser.ts`, orchestrating `renderer/src/parser/sections/`) to produce a `ParsedItem`.
+4. `CheckedItem.vue` builds filter tabs via `createPresets` (`renderer/src/web/price-check/filters/create-presets.ts:14`), which calls `createFilters` (`create-item-filters.ts` + `item-filters/`) and `initUiModFilters` (`create-stat-filters.ts` + `stat-filters/` + `pseudo/`).
+5. `TradeListing.vue` (`useTradeListingSearch.ts`) or `TradeBulk.vue` (`useTradeBulkSearch.ts`) queries `trade/create-trade-request.ts` + `trade/trade-client.ts` (re-exported by `pathofexile-trade.ts`) or `pathofexile-bulk.ts` through `RateLimiter`, while `PriceTrend.vue` reads `usePoeninja` (`background/Prices.ts`).
 
 ## If you change this
 

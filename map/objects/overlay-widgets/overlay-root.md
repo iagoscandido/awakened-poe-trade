@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: renderer/src/web/overlay/OverlayWindow.vue
 description: Vue root that mounts widgets
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # OverlayWindow (renderer)

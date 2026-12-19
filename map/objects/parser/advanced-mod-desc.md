@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: renderer/src/parser/advanced-mod-desc.ts
 description: parses Ctrl+Alt+C tier and roll info
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # Advanced mod description

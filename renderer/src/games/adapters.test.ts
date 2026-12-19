@@ -126,6 +126,24 @@ describe('poe1Adapter characterization', () => {
     expect(poe1Adapter.formatModTierLabel(1, 'prefix')).toBeUndefined()
     expect(poe1Adapter.formatTradeVolume(500, 250)).toBeUndefined()
   })
+
+  it('loads PoE 1 dense ninja prices via injected fetch without network', async () => {
+    const blob = '{"type":"Currency","lines":[{"name":"Divine Orb","chaos":150}]}'
+    const mockFetch = vi.fn(async () => new Response(blob, { status: 200 })) as typeof fetch
+
+    const entries = await poe1Adapter.loadNinjaPrices!(
+      'Standard',
+      new AbortController().signal,
+      mockFetch
+    )
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      'poe.ninja/poe1/api/economy/current/dense/overviews?league=Standard&language=en',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ ns: 'ITEM', url: 'currency' })
+  })
 })
 
 describe('poe2Adapter characterization', () => {

@@ -18,11 +18,15 @@ All UI settings and per-widget layouts live in one JSON document so the renderer
 
 ## Shape
 
-- `AppConfig()` / `AppConfig<T>(widgetType)` (`renderer/src/web/Config.ts:14-16`).
-- `updateConfig` (`:24`), `saveConfig` (`:29`), `pushHostConfig` (`:47`), `initConfig` (`:54`), `poeWebApi` (`:86`).
-- `Config` interface (`:99`) and `defaultConfig` (`:125`).
+- `AppConfig()` / `AppConfig<T>(widgetType)` (`renderer/src/web/Config.ts:17-19`).
+- `updateConfig` (`:27`), `saveConfig` (`:32`), `pushHostConfig` (`:50`), `switchGame` (`:62`), `initConfig` (`:79`), `poeWebApi` (`:108`).
+- Decomposed modules under `renderer/src/web/config/`:
+  - `types.ts` (`Config` interface)
+  - `defaults.ts` (`defaultConfig`)
+  - `migrations.ts` (`upgradeConfig`)
+  - `host-projection.ts` (`getConfigForHost`)
 
-Citations: `renderer/src/web/Config.ts:14-125`
+Citations: `renderer/src/web/Config.ts:17-108`, `renderer/src/web/config/types.ts`, `renderer/src/web/config/defaults.ts`, `renderer/src/web/config/migrations.ts`, `renderer/src/web/config/host-projection.ts`
 
 ## Connected to
 
@@ -33,7 +37,7 @@ Citations: `renderer/src/web/Config.ts:14-125`
 
 ## If you change this
 
-- **Hits:** `renderer/src/web/settings/`, `renderer/src/web/Config.ts` (`defaultConfig` and version migrations), and `ipc/types.ts` if a host-level setting is added.
+- **Hits:** `renderer/src/web/settings/`, `renderer/src/web/config/` (`defaults.ts`, `migrations.ts`, `host-projection.ts`, `types.ts`), and `ipc/types.ts` if a host-level setting is added.
 - **Does not hit:** `main/src/host-files/ConfigStore.ts` (stores opaque JSON string).
 
 ## Surfaces

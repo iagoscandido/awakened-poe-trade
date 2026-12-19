@@ -18,11 +18,13 @@ Instant price trends (`PriceTrend.vue`), chaos-to-divine conversion, and quick-p
 
 ## Shape
 
-- `CurrencyValue` (`renderer/src/web/background/Prices.ts:24`).
-- `usePoeninja = createGlobalState(...)` (`:30`).
-- `displayRounding(value, fraction)` (`:229`).
+- `usePoeninja = createGlobalState(...)` (`renderer/src/web/background/Prices.ts:35`), loading snapshots polymorphically through `IGameAdapter.loadNinjaPrices`.
+- Decomposed helpers under `renderer/src/web/background/prices/`:
+  - `poe1-blob-parser.ts` (`splitJsonBlob`, `denseInfoToDetailsId`)
+  - `currency-format.ts` (`CurrencyValue`, `chaosToStable`, `autoCurrency`, `displayRounding`)
+  - `league-slug.ts` (`leagueIdToNinjaSlug`)
 
-Citations: `renderer/src/web/background/Prices.ts:24-30`, `renderer/src/web/background/Prices.ts:229`
+Citations: `renderer/src/web/background/Prices.ts:1-125`, `renderer/src/web/background/prices/poe1-blob-parser.ts`, `renderer/src/web/background/prices/currency-format.ts`, `renderer/src/web/background/prices/league-slug.ts`
 
 ## Connected to
 

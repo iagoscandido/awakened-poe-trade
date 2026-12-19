@@ -18,9 +18,17 @@ Price checking is an exclusive overlay widget positioned near the cursor; `Price
 
 ## Shape
 
-- Single-file Vue component (`renderer/src/web/price-check/PriceCheckWindow.vue`, 299 lines), registered in `widget-registry.ts:30`.
+- Single-file Vue component (`renderer/src/web/price-check/PriceCheckWindow.vue`), registered in `widget-registry.ts:31`.
+- Extracted composables and pure helpers:
+  - `renderer/src/web/price-check/useBuiltinBrowser.ts`
+  - `renderer/src/web/price-check/checked-item-rules.ts` (`shouldAutoSearch`, `shouldShowPredictedPrice`)
+  - `renderer/src/web/price-check/trends/trend-delta.ts` (`deltaFromGraph`)
+  - `renderer/src/web/price-check/trade/listing-grouping.ts` (`groupListingResults`)
+  - `renderer/src/web/price-check/trade/useTradeListingSearch.ts`
+  - `renderer/src/web/price-check/trade/market-ratio.ts` (`computeMarketRatios`, `mergeWithMarketRatio`)
+  - `renderer/src/web/price-check/trade/useTradeBulkSearch.ts`
 
-Citations: `renderer/src/web/price-check/PriceCheckWindow.vue:1`, `renderer/src/web/overlay/widget-registry.ts:30`
+Citations: `renderer/src/web/price-check/PriceCheckWindow.vue`, `renderer/src/web/overlay/widget-registry.ts:31`
 
 ## Connected to
 

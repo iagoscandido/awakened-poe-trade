@@ -28,7 +28,7 @@ Citations: `renderer/src/assets/data/index.ts:4-21`, `renderer/src/assets/data/i
 
 - **owns:** `renderer/src/assets/data/interfaces.ts`, `renderer/public/data/<lang>/{items.ndjson,stats.ndjson,client_strings.js}`
 - **owned-by:** none
-- **joins:** [Parser](../parser/parser.md), [Stat translations](../parser/stat-translations.md), [Advanced mod description](../parser/advanced-mod-desc.md), [Pseudo stats](../price-check/pseudo-stats.md)
+- **joins:** [Parser](../parser/parser.md), [Stat translations](../parser/stat-translations.md), [Advanced mod description](../parser/advanced-mod-desc.md), [Pseudo stats](../price-check/pseudo-stats.md), `renderer/src/games/` (`IGameAdapter` isolates PoE 1 / PoE 2 data paths, parser, filter, tier, and pricing hooks)
 - **looks-like-but-is-not:** [i18n](i18n.md) (`app_i18n.json` is UI text, not game item/stat data)
 
 ## If you change this

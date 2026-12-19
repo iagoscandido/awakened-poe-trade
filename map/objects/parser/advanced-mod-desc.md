@@ -19,7 +19,7 @@ Standard `Ctrl+C` item text omits prefix/suffix split, tiers, and hybrid mod bou
 ## Shape
 
 - `ParsedModifier` (`{ info: ModifierInfo, stats: ParsedStat[] }`) and `ModifierInfo` (`type`, `generation`, `mechanic`, `name`, `tier`, `rank`, `tags`, `rollIncr`) (`renderer/src/parser/advanced-mod-desc.ts:9-23`).
-- `parseModInfoLine(line)`: parses eldritch and standard `{ ... }` header lines using `CLIENT_STRINGS` (`:25-120`).
+- `parseModInfoLine(line, adapter?)`: parses eldritch and standard `{ ... }` header lines using `CLIENT_STRINGS` and `IGameAdapter.resolveModHeaderType` (`renderer/src/parser/advanced-mod-desc.ts:28-128`).
 - `isModInfoLine` (`:122`), `groupLinesByMod` (`:131`), `parseModType` (`:148`), `applyIncr` (`:180`), `incrRoll` (`:201`).
 
 Citations: `renderer/src/parser/advanced-mod-desc.ts:5-120`, `renderer/src/parser/advanced-mod-desc.ts:122`, `renderer/src/parser/advanced-mod-desc.ts:131`, `renderer/src/parser/advanced-mod-desc.ts:148`, `renderer/src/parser/advanced-mod-desc.ts:180`

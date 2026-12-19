@@ -18,11 +18,13 @@ Separating item-property filters from stat filters (`create-stat-filters.ts`) ke
 
 ## Shape
 
-- `SPECIAL_SUPPORT_GEM` (`renderer/src/web/price-check/filters/create-item-filters.ts:11`).
-- `CreateOptions` (`:13`), `createFilters(item, opts)` (`:23`), `floorToBracket(value, brackets)` (`:526`).
+- `createFilters(item, opts, adapter?)` (`renderer/src/web/price-check/filters/create-item-filters.ts`), decomposed into `tryBuildSimpleItemFilters`, `applySearchIdentity`, `applyPropertyAndFlagFilters`, `applyItemLevelAndSpecialFilters`.
+- Extracted helpers under `renderer/src/web/price-check/filters/item-filters/`:
+  - `brackets.ts` (`floorToBracket`, `ceilToBracket`)
+  - `gem-filters.ts` (`SPECIAL_SUPPORT_GEM`, `createGemFilters`, `tradeName`, `ICreateItemFilterOptions`)
 - Filter types live in `renderer/src/web/price-check/filters/interfaces.ts`.
 
-Citations: `renderer/src/web/price-check/filters/create-item-filters.ts:11-23`, `renderer/src/web/price-check/filters/create-item-filters.ts:526`
+Citations: `renderer/src/web/price-check/filters/create-item-filters.ts`, `renderer/src/web/price-check/filters/item-filters/brackets.ts`, `renderer/src/web/price-check/filters/item-filters/gem-filters.ts`
 
 ## Connected to
 

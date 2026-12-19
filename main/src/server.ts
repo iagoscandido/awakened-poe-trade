@@ -2,12 +2,12 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { type AddressInfo } from 'net'
 import { createServer } from 'http'
 import { EventEmitter } from 'events'
-import * as fs from 'fs'
-import * as path from 'path'
-import { app } from 'electron'
-import { IpcEvent, IpcEventPayload, HostState } from '../../ipc/types'
+import type { IpcEvent, IpcEventPayload } from '../../ipc/types'
 import { ConfigStore } from './host-files/ConfigStore'
 import { addFileUploadRoutes } from './host-files/file-uploads'
+import { attachConfigRoute } from './server/config-route'
+import { resolveListenOptions } from './server/listen-args'
+import { attachStaticHandler } from './server/static-handler'
 import type { AppUpdater } from './AppUpdater'
 import type { Logger } from './RemoteLogger'
 
@@ -18,20 +18,7 @@ let lastActiveClient: WebSocket
 addFileUploadRoutes(server)
 
 if (!process.env.VITE_DEV_SERVER_URL) {
-  server.addListener('request', (req, res) => {
-    if (req.url?.startsWith('/config') || req.url?.startsWith('/uploads') || req.url?.startsWith('/proxy')) return
-
-    const filePath = (req.url === '/') ? '/index.html' : req.url!
-    switch (path.extname(filePath)) {
-      case '.html': res.setHeader('content-type', 'text/html'); break;
-      case '.js': res.setHeader('content-type', 'text/javascript'); break;
-      case '.json': res.setHeader('content-type', 'application/json'); break;
-      case '.svg': res.setHeader('content-type', 'image/svg+xml'); break;
-    }
-
-    fs.createReadStream(path.join(__dirname, filePath))
-      .pipe(res)
-  })
+  attachStaticHandler(server)
 }
 
 const evBus = new EventEmitter()
@@ -103,27 +90,9 @@ export async function startServer (
     })
   })
 
-  server.addListener('request', async (req, res) => {
-    if (req.url === '/config') {
-      res.setHeader('content-type', 'application/json')
-      const resBody: HostState = {
-        version: app.getVersion(),
-        updater: appUpdater.info,
-        contents: await configStore.load()
-      }
-      res.end(JSON.stringify(resBody))
-    }
-  })
+  attachConfigRoute(server, appUpdater, configStore)
 
-  let port = (process.env.VITE_DEV_SERVER_URL) ? 8584 : 0
-  let host = '127.0.0.1'
-  // --listen=[host][:port]
-  const listenOpt = process.argv.find(arg => arg.startsWith('--listen'))
-  if (listenOpt) {
-    const [hostArg, portArg] = listenOpt.split('=')[1].split(':')
-    if (hostArg) host = hostArg
-    if (portArg) port = parseInt(portArg, 10)
-  }
+  const { host, port } = resolveListenOptions(process.argv, Boolean(process.env.VITE_DEV_SERVER_URL))
 
   return new Promise((resolve, reject) => {
     server.listen({ port, host })

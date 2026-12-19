@@ -18,10 +18,14 @@ Electron's renderer cannot capture global keystrokes while the game window has f
 
 ## Shape
 
-- `Shortcuts` class (`main/src/shortcuts/Shortcuts.ts:18`), instantiated via `Shortcuts.create(...)` in `main/src/main.ts:42`.
+- `Shortcuts` class (`main/src/shortcuts/Shortcuts.ts`), instantiated via `Shortcuts.create(...)` in `main/src/main.ts:42`.
 - Reconfigured on `CLIENT->MAIN::update-host-config` via `shortcuts.updateActions(...)` (`main/src/main.ts:45`).
+- Extracted helpers under `main/src/shortcuts/`:
+  - `keymap.ts` (`UiohookToName`, `UiohookKeyT`, `eventToString`, `shortcutToElectron`)
+  - `copy-sequence.ts` (`pressKeysToCopyItemText`)
+  - `stash-wheel.ts` (`isStashArea`)
 
-Citations: `main/src/shortcuts/Shortcuts.ts:18`, `main/src/main.ts:42-45`
+Citations: `main/src/shortcuts/Shortcuts.ts`, `main/src/shortcuts/keymap.ts`, `main/src/shortcuts/copy-sequence.ts`, `main/src/shortcuts/stash-wheel.ts`, `main/src/main.ts:42-45`
 
 ## Connected to
 

@@ -18,10 +18,13 @@ Using a local HTTP/WS server instead of Electron `ipcMain` lets both the Electro
 
 ## Shape
 
-- `server`: Node HTTP server (`main/src/server.ts:14`).
-- `onEventAnyClient` (`:39`), `sendEventTo` (`:46`), `ServerEvents` (`:60`), `eventPipe` (`:64`), `startServer` (`:78`).
+- `main/src/server.ts`: HTTP + WebSocket wiring exporting `server`, `onEventAnyClient`, `sendEventTo`, `ServerEvents`, `eventPipe`, `startServer`.
+- Extracted helpers under `main/src/server/`:
+  - `static-handler.ts` (`attachStaticHandler`, preserving `ISS-02` behavior)
+  - `config-route.ts` (`attachConfigRoute`)
+  - `listen-args.ts` (`resolveListenOptions`)
 
-Citations: `main/src/server.ts:14-78`
+Citations: `main/src/server.ts`, `main/src/server/static-handler.ts`, `main/src/server/config-route.ts`, `main/src/server/listen-args.ts`
 
 ## Connected to
 

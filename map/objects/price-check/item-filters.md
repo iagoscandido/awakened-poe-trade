@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: renderer/src/web/price-check/filters/create-item-filters.ts
 description: base type, rarity, sockets, level filters
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # Item filters

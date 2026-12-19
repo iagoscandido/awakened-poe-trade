@@ -2,7 +2,7 @@
 type: process
 status: verified
 description: screen capture and WASM OCR for Heist gems
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 consumes:
   - ../objects/ipc/shortcut-action.md
   - ../objects/host/game-window.md
@@ -28,11 +28,11 @@ Heist reward pedestals cannot be copied with `Ctrl+C`, and running OCR in a dedi
 1. `Shortcuts` catches `{ type: 'ocr-text', target: 'heist-gems' }` (`ipc/types.ts:20-23`).
 2. `HeistGemFinder` (`main/src/vision/HeistGemFinder.ts:29`) captures and crops the game viewport and dispatches OCR to the WASM worker (`main/src/vision/link-main.ts`, `link-worker.ts`).
 3. `Server` emits `MAIN->CLIENT::ocr-text` with `paragraphs: string[]` and timing metrics (`ipc/types.ts:153-159`).
-4. `WidgetItemSearch.vue` (`renderer/src/web/item-search/WidgetItemSearch.vue:1`) matches paragraphs against `Game data` and renders prices from `usePoeninja`.
+4. `WidgetItemSearch.vue` (`renderer/src/web/item-search/WidgetItemSearch.vue:1`) delegates fuzzy matching to `fuzzyFindHeistGem` (`renderer/src/web/item-search/search-logic.ts`) against `Game data` and renders prices from `usePoeninja`.
 
 ## If you change this
 
-- **Hits:** `main/src/vision/`, `main/src/shortcuts/Shortcuts.ts`, `ipc/types.ts` (`IpcOcrText`), `renderer/src/web/item-search/WidgetItemSearch.vue`.
+- **Hits:** `main/src/vision/`, `main/src/shortcuts/Shortcuts.ts`, `ipc/types.ts` (`IpcOcrText`), `renderer/src/web/item-search/` (`WidgetItemSearch.vue`, `search-logic.ts`).
 - **Does not hit:** `renderer/src/parser/Parser.ts` or `main/src/shortcuts/HostClipboard.ts`.
 
 ## Surfaces

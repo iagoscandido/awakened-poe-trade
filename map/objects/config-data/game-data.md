@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: renderer/src/assets/data/index.ts
 description: loads items/stats ndjson per language
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # Game data

@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: renderer/src/web/overlay/Widget.vue
 description: base frame: position, drag, visibility
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # Widget

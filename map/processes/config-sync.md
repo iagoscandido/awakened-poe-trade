@@ -2,7 +2,7 @@
 type: process
 status: verified
 description: renderer saves Config to disk and pushes HostConfig to main
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 consumes:
   - ../objects/config-data/app-config.md
   - ../objects/ipc/host-config.md
@@ -27,7 +27,7 @@ Keeping schema migrations in `renderer/src/web/Config.ts` while `ConfigStore` tr
 
 1. On startup, `initConfig` (`renderer/src/web/Config.ts:79`) reads `HostState.contents` (`ipc/types.ts:55-59`), runs `upgradeConfig` (`renderer/src/web/config/migrations.ts`), and falls back to `defaultConfig` (`renderer/src/web/config/defaults.ts`).
 2. When settings change, `saveConfig` (`renderer/src/web/Config.ts:32`) emits `CLIENT->MAIN::save-config` (`ipc/types.ts:123-127`).
-3. `Server` writes the string via `ConfigStore` (`main/src/host-files/ConfigStore.ts:6`) and emits `MAIN->CLIENT::config-changed` (`ipc/types.ts:129-132`).
+3. `Server` writes the string via `ConfigStore` (`main/src/host-files/ConfigStore.ts:24`) and emits `MAIN->CLIENT::config-changed` (`ipc/types.ts:129-132`).
 4. `pushHostConfig` (`renderer/src/web/Config.ts:50`) projects `getConfigForHost` (`renderer/src/web/config/host-projection.ts`) and emits `CLIENT->MAIN::update-host-config` (`ipc/types.ts:115-116`).
 5. `main/src/main.ts:43-50` updates `OverlayWindow`, `Shortcuts`, `GameLogWatcher`, `GameConfig`, `AppUpdater`, and `AppTray`.
 

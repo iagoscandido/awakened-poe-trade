@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: main/src/shortcuts/Shortcuts.ts
 description: global hotkeys registered by main and dispatched as actions
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # Shortcuts

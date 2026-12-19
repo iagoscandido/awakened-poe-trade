@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: main/src/host-files/ConfigStore.ts
 description: persists app config JSON on disk
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # ConfigStore

@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: main/src/windowing/OverlayWindow.ts
 description: transparent Electron window over the game
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 ---
 
 # OverlayWindow (main)

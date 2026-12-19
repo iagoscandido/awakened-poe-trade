@@ -2,7 +2,7 @@
 type: process
 status: verified
 description: CI and local build pipeline for renderer, main, and electron-builder
-verified: 2026-12-17 @ 038ff62
+verified: 2026-12-19 @ d228e00
 consumes:
   - ../objects/config-data/game-data.md
   - ../objects/config-data/i18n.md
@@ -20,7 +20,7 @@ Source files in `renderer/`, `main/`, and `ipc/` plus static data in `renderer/p
 
 ## Why this shape
 
-`main/` bundles and serves `renderer/dist` at runtime (`main/src/server.ts:19-33`), so `renderer` must build first; CI splits `renderer` (single Ubuntu job) from `package` (Windows/Linux/macOS matrix) and passes `renderer/dist` as an artifact.
+`main/` bundles and serves `renderer/dist` at runtime (`main/src/server/static-handler.ts`, wired in `main/src/server.ts`), so `renderer` must build first; CI splits `renderer` (single Ubuntu job) from `package` (Windows/Linux/macOS matrix) and passes `renderer/dist` as an artifact.
 
 ## Steps
 

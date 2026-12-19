@@ -18,9 +18,10 @@ The renderer runs in a browser context (or Electron renderer) and has no direct 
 
 ## Shape
 
-- `ConfigStore` class (`main/src/host-files/ConfigStore.ts:6`), used by `main/src/server.ts:9` to serve `HostState.contents` and handle `CLIENT->MAIN::save-config`.
+- `ConfigStore` class (`main/src/host-files/ConfigStore.ts`), used by `main/src/server.ts` to serve `HostState.contents` and handle `CLIENT->MAIN::save-config`.
+- Isolates per-game files (`config-poe1.json`, `config-poe2.json`) and `game-profile.json`, using shared `normalizeGameVersion` and `migrateLegacyConfig` helpers.
 
-Citations: `main/src/host-files/ConfigStore.ts:6`, `main/src/server.ts:9`
+Citations: `main/src/host-files/ConfigStore.ts`, `main/src/server.ts`
 
 ## Connected to
 

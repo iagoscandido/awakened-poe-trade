@@ -3,7 +3,12 @@ import type { IGameAdapter } from './types'
 import { poe1Adapter } from './poe1'
 import { poe2Adapter } from './poe2'
 
-export type { IGameAdapter, IGameLeague } from './types'
+export type {
+  IGameAdapter,
+  IGameLeague,
+  IHourlyVolumeDisplay,
+  IPriceDatabaseEntry
+} from './types'
 export { poe1Adapter } from './poe1'
 export { poe2Adapter } from './poe2'
 

@@ -1,7 +1,6 @@
 import { CLIENT_STRINGS as _$ } from '@/assets/data'
 import { AppConfig } from '@/web/Config'
-import { getGameAdapter } from '@/games'
-import { resolvePoe2ModHeaderType } from '@/games/poe2/parser'
+import { getGameAdapter, type IGameAdapter } from '@/games'
 import type { ParsedStat } from './stat-translations'
 import { ModifierType, ModifierMechanic } from './modifiers'
 
@@ -25,7 +24,10 @@ export interface ModifierInfo {
   rollIncr?: number
 }
 
-export function parseModInfoLine (line: string): ModifierInfo {
+export function parseModInfoLine (
+  line: string,
+  adapter: IGameAdapter = getGameAdapter(AppConfig().game)
+): ModifierInfo {
   const [modText, xText2, xText3] = line
     .slice(1, -1)
     .split('\u2014')
@@ -58,9 +60,9 @@ export function parseModInfoLine (line: string): ModifierInfo {
       throw new Error('Invalid regex for mod info line')
     }
 
-    const poe2Type = resolvePoe2ModHeaderType(match.groups!.type)
-    if (poe2Type !== undefined) {
-      type = poe2Type
+    const adapterType = adapter.resolveModHeaderType(match.groups!.type)
+    if (adapterType !== undefined) {
+      type = adapterType
     } else {
       switch (match.groups!.type) {
         case _$.IMPLICIT_MODIFIER:
@@ -103,7 +105,7 @@ export function parseModInfoLine (line: string): ModifierInfo {
     rank = Number(match.groups!.rank) || undefined
   }
 
-  if (!mechanic && name && getGameAdapter(AppConfig().game).supportsPoe1Influences) {
+  if (!mechanic && name && adapter.supportsPoe1Influences) {
     mechanic = mechanicFromModName(name)
   }
 

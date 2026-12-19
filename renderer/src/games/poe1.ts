@@ -1,4 +1,5 @@
 import type { IGameAdapter, IGameLeague } from './types'
+import { splitJsonBlob } from '@/web/background/prices/poe1-blob-parser'
 
 interface IPoe1ApiLeague {
   id: string
@@ -121,5 +122,14 @@ export const poe1Adapter: IGameAdapter = {
 
   formatTradeVolume () {
     return undefined
+  },
+
+  async loadNinjaPrices (leagueId, signal, proxyFetch) {
+    if (!proxyFetch) {
+      throw new Error('proxyFetch is required to load PoE 1 poe.ninja prices')
+    }
+    const response = await proxyFetch(poe1Adapter.getPoeNinjaOverviewUrl(leagueId), { signal })
+    const jsonBlob = await response.text()
+    return splitJsonBlob(jsonBlob)
   }
 }

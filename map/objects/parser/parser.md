@@ -18,11 +18,20 @@ PoE item tooltips vary widely by item class and league mechanic, and sections ca
 
 ## Shape
 
-- `parsers`: ordered array of `ParserFn` and `{ virtual: VirtualParserFn }` steps (`renderer/src/parser/Parser.ts:32-92`).
-- `parseClipboard(clipboard)`: returns `Result<ParsedItem, string>` via `neverthrow` (`:96-130`).
-- `makeIdentifiedUnique(uniqueInfo, unidentified)`: resolves an unidentified unique into a new `ParsedItem` (`:226`).
+- `Parser.ts` is the pipeline orchestrator (`parsers`, `parseGameProps`, `parseClipboard(clipboard, adapter?)`, `makeIdentifiedUnique`).
+- Domain section parsers live under `renderer/src/parser/sections/`:
+  - `types.ts` (`IParserState`, `SectionParseResult`, `ParserFn`, `VirtualParserFn`, `VALUE_AUGMENTED`)
+  - `header.ts` (`itemTextToSections`, `markupConditionParser`, `parseNamePlate`, `normalizeName`, `parseSuperior`, `parseFoulborn`, `parseVestigial`, `parseSynthesised`, `parseCategoryByHelpText`)
+  - `database-lookup.ts` (`findInDatabase`, `pickCorrectVariant`)
+  - `common-props.ts` (`parseInfluence`, `parseCorrupted`, `parseFoil`, `parseUnidentified`, `parseItemLevel`, `parseTalismanTier`, `parseStackSize`, `parseSockets`, `parseQualityNested`, `parseMemoryStrandsNested`, `parseMirrored`, `parseSplit`, `parseEldritchItem`, `parseFractured`)
+  - `equipment.ts` (`parseArmour`, `parseWeapon` via `IGameAdapter.parseElementalDamageLine`, `parseAccessory`, `parseFlask`, `parseTincture`)
+  - `gems.ts` (`parseVaalGem`, `parseGem`, `parseImbuedGem`, `parseFacetorsLens`)
+  - `maps-areas.ts` (`parseMapTier`, `parseAreaPropNested`, `parseMap`, `parseAreaLevelNested`, `parseAreaLevel`, `parseChart`, `parseLogbookArea`)
+  - `league-mechanics.ts` (`parseViscera`, `parseMercenary`, `parseMercenaryGems`, `parseSentinelCharge`, `parseScryingOrb`, `parseHeistContract`, `parseHeistBlueprint`, `parseAtzoatlRooms`, `parseMirroredTablet`, `parseFilledCoffin`)
+  - `modifiers-section.ts` (`parseStatsFromMod`, `parseModifiers`, `augmentModifiers`, `transformToLegacyModifiers`)
+  - `derived-values.ts` (`calcBasePercentile`, `calcDisenchantDust`)
 
-Citations: `renderer/src/parser/Parser.ts:18-130`, `renderer/src/parser/Parser.ts:226`
+Citations: `renderer/src/parser/Parser.ts`, `renderer/src/parser/sections/`
 
 ## Connected to
 

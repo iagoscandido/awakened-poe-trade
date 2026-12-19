@@ -9,6 +9,15 @@ interface IGameProfilePointer {
 }
 
 /**
+ * Validates a raw value as a supported `GameVersion`.
+ * @param raw - Untrusted value parsed from JSON.
+ * @returns `'poe1'` or `'poe2'` if valid, otherwise `undefined`.
+ */
+function normalizeGameVersion (raw: unknown): GameVersion | undefined {
+  return (raw === 'poe1' || raw === 'poe2') ? raw : undefined
+}
+
+/**
  * Persists isolated per-game configuration files (`config-poe1.json` and
  * `config-poe2.json`) alongside a `game-profile.json` active-game pointer.
  */
@@ -40,6 +49,24 @@ export class ConfigStore {
   }
 
   /**
+   * Migrates a legacy single-file `config.json` into the per-game layout on first load.
+   * @returns Legacy config JSON string if present and migrated, otherwise `null`.
+   */
+  private async migrateLegacyConfig (): Promise<string | null> {
+    try {
+      const legacy = await fs.readFile(this.legacyCfgPath, 'utf8')
+      const parsed = JSON.parse(legacy) as { game?: unknown }
+      this.activeGame = normalizeGameVersion(parsed.game) ?? this.activeGame
+      await fs.mkdir(this.dataDir, { recursive: true })
+      await fs.writeFile(this.getConfigPath(this.activeGame), legacy)
+      await fs.writeFile(this.profilePointerPath, JSON.stringify({ activeGame: this.activeGame }))
+      return legacy
+    } catch {
+      return null
+    }
+  }
+
+  /**
    * Loads the active game's configuration file, migrating legacy `config.json`
    * on first run when no per-game file exists yet.
    * @returns Serialized JSON config string, or `null` if none exists.
@@ -48,29 +75,14 @@ export class ConfigStore {
     try {
       const pointerRaw = await fs.readFile(this.profilePointerPath, 'utf8')
       const pointer = JSON.parse(pointerRaw) as Partial<IGameProfilePointer>
-      if (pointer.activeGame === 'poe1' || pointer.activeGame === 'poe2') {
-        this.activeGame = pointer.activeGame
-      }
+      this.activeGame = normalizeGameVersion(pointer.activeGame) ?? this.activeGame
     } catch {}
 
     try {
       return await fs.readFile(this.getConfigPath(this.activeGame), 'utf8')
     } catch {}
 
-    // Fallback: migrate legacy config.json so existing users keep their settings
-    try {
-      const legacy = await fs.readFile(this.legacyCfgPath, 'utf8')
-      const parsed = JSON.parse(legacy) as { game?: GameVersion }
-      if (parsed.game === 'poe1' || parsed.game === 'poe2') {
-        this.activeGame = parsed.game
-      }
-      await fs.mkdir(this.dataDir, { recursive: true })
-      await fs.writeFile(this.getConfigPath(this.activeGame), legacy)
-      await fs.writeFile(this.profilePointerPath, JSON.stringify({ activeGame: this.activeGame }))
-      return legacy
-    } catch {}
-
-    return null
+    return this.migrateLegacyConfig()
   }
 
   private async save (contents: string, tmp: boolean) {
@@ -81,10 +93,8 @@ export class ConfigStore {
     }
 
     try {
-      const parsed = JSON.parse(contents) as { game?: GameVersion }
-      if (parsed.game === 'poe1' || parsed.game === 'poe2') {
-        this.activeGame = parsed.game
-      }
+      const parsed = JSON.parse(contents) as { game?: unknown }
+      this.activeGame = normalizeGameVersion(parsed.game) ?? this.activeGame
     } catch {}
 
     try {

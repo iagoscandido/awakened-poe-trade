@@ -18,11 +18,17 @@ The official trade API is a two-step protocol (POST search -> list of item IDs -
 
 ## Shape
 
-- `CATEGORY_TO_TRADE_ID` (`renderer/src/web/price-check/trade/pathofexile-trade.ts:13`).
-- `SearchResult` (`:218`), `PricingResult` (`:254`).
-- `createTradeRequest(filters, stats)` (`:273`), `requestTradeResultList(body, leagueId)` (`:785`), `requestResults(...)` (`:819`).
+`pathofexile-trade.ts` is a thin barrel facade re-exporting from decomposed single-responsibility modules under `renderer/src/web/price-check/trade/`:
 
-Citations: `renderer/src/web/price-check/trade/pathofexile-trade.ts:13`, `renderer/src/web/price-check/trade/pathofexile-trade.ts:218-273`, `renderer/src/web/price-check/trade/pathofexile-trade.ts:785-819`
+- `constants.ts`: `CATEGORY_TO_TRADE_ID`, `TOTAL_MODS_TEXT`, `INFLUENCE_PSEUDO_TEXT`.
+- `types.ts`: `TradeRequest`, `SearchResult`, `FetchResult`, `PricingResult`, and helper types.
+- `query-helpers.ts`: `getMinMax`, `weightedGroupToQuery`, `appendAndFilter`, `everyTradeIdToQuery`, `tradeIdToQuery`, `nameToQuery`.
+- `internal-stat-filters.ts`: `applyInternalStatFilters` (`item.*` properties mapped through `IGameAdapter` filter groups).
+- `mercenary-query.ts`: `appendMercenaryStatGroup`.
+- `create-trade-request.ts`: `createTradeRequest(filters, stats, adapter?)`.
+- `trade-client.ts`: `mapFetchResultToPricing`, `requestTradeResultList`, `requestResults`.
+
+Citations: `renderer/src/web/price-check/trade/pathofexile-trade.ts:1-4`, `renderer/src/web/price-check/trade/create-trade-request.ts`, `renderer/src/web/price-check/trade/trade-client.ts`, `renderer/src/web/price-check/trade/query-helpers.ts`, `renderer/src/web/price-check/trade/internal-stat-filters.ts`, `renderer/src/web/price-check/trade/mercenary-query.ts`
 
 ## Connected to
 
@@ -33,7 +39,7 @@ Citations: `renderer/src/web/price-check/trade/pathofexile-trade.ts:13`, `render
 
 ## If you change this
 
-- **Hits:** `renderer/src/web/price-check/trade/TradeListing.vue`, `renderer/src/web/price-check/trade/TradeLinks.vue`.
+- **Hits:** `renderer/src/web/price-check/trade/` (`TradeListing.vue`, `TradeLinks.vue`, `create-trade-request.ts`, `trade-client.ts`).
 - **Does not hit:** `renderer/src/parser/` or `renderer/src/web/background/Prices.ts`.
 
 ## Surfaces

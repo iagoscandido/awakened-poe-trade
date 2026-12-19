@@ -73,7 +73,7 @@
                 :class="[$style['tag'], $style['tag-not']]">{{ t('filters.tag_not') }}</span>
               <span v-if="showTag"
                 :class="[$style['tag'], $style[`tag-${tag}`]]">{{ t(`filters.tag_${tag.replace('-', '_')}`) }}{{ (filter.sources.length > 1) ? ` x ${filter.sources.length}` : null }}</span>
-              <filter-modifier-tiers v-if="!showBounds() || isPoe2"
+              <filter-modifier-tiers v-if="!showBounds() || showLowModTiers"
                 :filter="filter" :item="item" />
               <span v-if="isUnscalable"
                 :class="[$style['tag'], $style['tag-unscalable']]">Unscalable</span>
@@ -111,6 +111,7 @@ import ModifierAnointment from './FilterModifierAnointment.vue'
 import FilterModifierOptions, { RollOption } from './FilterModifierOptions.vue'
 import FilterModifierTiers from './FilterModifierTiers.vue'
 import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { ItemCategory, ItemRarity, ParsedItem } from '@/parser'
 import { getTradeMaxQuality } from '@/parser/calc-q20.js'
 import { FilterTag, StatFilter, INTERNAL_TRADE_IDS, ItemHasEmptyModifier } from './interfaces'
@@ -336,7 +337,7 @@ export default defineComponent({
           )
         )),
       showBounds: () => props.item.rarity === ItemRarity.Unique,
-      isPoe2: computed(() => AppConfig().game === 'poe2'),
+      showLowModTiers: computed(() => getGameAdapter(AppConfig().game).showLowModTiers),
       isUnscalable: computed(() =>
         props.filter.tag !== FilterTag.Pseudo &&
         props.filter.sources.some(source => source.stat.unscalable || source.stat.roll?.unscalable)

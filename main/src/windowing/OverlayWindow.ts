@@ -1,10 +1,11 @@
 import path from 'path'
-import { BrowserWindow, dialog, shell, Menu, WebContents } from 'electron'
+import { BrowserWindow, dialog, shell, Menu } from 'electron'
 import { OverlayController, OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
 import type { ServerEvents } from '../server'
 import type { Logger } from '../RemoteLogger'
 import type { GameWindow } from './GameWindow'
 import type { GameVersion } from '../../../ipc/types'
+import { normalizeElectronInputToShortcut } from './input-accelerator'
 
 export class OverlayWindow {
   public isInteractable = false
@@ -111,20 +112,7 @@ export class OverlayWindow {
   private handleExtraCommands = (event: Electron.Event, input: Electron.Input) => {
     if (input.type !== 'keyDown') return
 
-    let { code, control: ctrlKey, shift: shiftKey, alt: altKey } = input
-
-    if (code.startsWith('Key')) {
-      code = code.slice('Key'.length)
-    } else if (code.startsWith('Digit')) {
-      code = code.slice('Digit'.length)
-    }
-
-    if (shiftKey && altKey) code = `Shift + Alt + ${code}`
-    else if (ctrlKey && shiftKey) code = `Ctrl + Shift + ${code}`
-    else if (ctrlKey && altKey) code = `Ctrl + Alt + ${code}`
-    else if (altKey) code = `Alt + ${code}`
-    else if (ctrlKey) code = `Ctrl + ${code}`
-    else if (shiftKey) code = `Shift + ${code}`
+    const code = normalizeElectronInputToShortcut(input)
 
     switch (code) {
       case 'Escape':

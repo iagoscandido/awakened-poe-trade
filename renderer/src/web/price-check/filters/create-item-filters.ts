@@ -4,67 +4,34 @@ import { MAGIC_ONLY_OR_UNIQUE_ITEM, CONSUMABLE_CRAFTABLE_ITEM, JEWELLERY } from 
 import { getPropQuality } from '@/parser/calc-q20'
 import { tradeTag } from '../trade/common'
 import { ModifierType } from '@/parser/modifiers'
-import { BaseType, ITEM_BY_REF } from '@/assets/data'
+import { ITEM_BY_REF } from '@/assets/data'
 import { CATEGORY_TO_TRADE_ID } from '../trade/pathofexile-trade'
 import { PERMANENT_SC } from '../../background/Leagues'
 import { AppConfig } from '@/web/Config'
-import { getGameAdapter } from '@/games'
+import { getGameAdapter, type IGameAdapter } from '@/games'
+import { ceilToBracket, floorToBracket } from './item-filters/brackets'
+import {
+  SPECIAL_SUPPORT_GEM,
+  createGemFilters,
+  tradeName,
+  type ICreateItemFilterOptions
+} from './item-filters/gem-filters'
 
-export const SPECIAL_SUPPORT_GEM = ['Empower Support', 'Enlighten Support', 'Enhance Support']
+export { SPECIAL_SUPPORT_GEM, floorToBracket }
+export type CreateOptions = ICreateItemFilterOptions
 
-export interface CreateOptions {
-  league: string
-  merchantOnly: boolean
-  currency: string | null
-  collapseListings: 'app' | 'api'
-  activateStockFilter: boolean
-  exact: boolean
-  useEn: boolean
-}
-
-export function createFilters (
+function tryBuildSimpleItemFilters (
   item: ParsedItem,
+  filters: ItemFilters,
   opts: CreateOptions
-): ItemFilters {
-  const filters: ItemFilters = {
-    searchExact: {},
-    trade: {
-      offline: false,
-      onlineInLeague: false,
-      merchantOnly: opts.merchantOnly &&
-        // these are Divination Cards, and some items at start of league
-        // that are on Currency Exchange but was not added to Bulk section of site yet
-        !(item.info.exchangeable && !item.info.tradeTag),
-      listed: null,
-      currency: opts.currency,
-      league: opts.league,
-      collapseListings: opts.collapseListings,
-      collapseMerchant: false
-    }
-  }
-
-  if (
-    (!item.info.craftable || CONSUMABLE_CRAFTABLE_ITEM.has(item.category!)) &&
-    item.rarity !== ItemRarity.Unique
-  ) {
-    if (!opts.currency) {
-      filters.trade.currency = getGameAdapter(AppConfig().game).defaultTradeCurrency
-    }
-    if (
-      item.info.refName !== 'Mercenary Warrant' &&
-      item.info.refName !== 'Viscera'
-    ) {
-      filters.trade.collapseMerchant = true
-    }
-  }
-
+): ItemFilters | null {
   if (item.category === ItemCategory.Gem) {
     return createGemFilters(item, filters, opts)
   }
   if (item.category === ItemCategory.CapturedBeast) {
     filters.searchExact = {
       baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info)
+      baseTypeTrade: tradeName(opts, item.info)
     }
     return filters
   }
@@ -77,14 +44,14 @@ export function createFilters (
   if (item.category === ItemCategory.Invitation) {
     filters.searchExact = {
       baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info)
+      baseTypeTrade: tradeName(opts, item.info)
     }
     return filters
   }
   if (item.category === ItemCategory.MetamorphSample) {
     filters.searchExact = {
       baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info)
+      baseTypeTrade: tradeName(opts, item.info)
     }
     filters.itemLevel = {
       value: item.itemLevel!,
@@ -95,7 +62,7 @@ export function createFilters (
   if (item.info.refName === 'Scrying Orb') {
     filters.searchExact = {
       baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info),
+      baseTypeTrade: tradeName(opts, item.info),
       sub: {
         baseType: item.mapArea!.name,
         baseTypeTrade: item.mapArea!.tradeDisc!,
@@ -112,7 +79,7 @@ export function createFilters (
   ) {
     filters.searchExact = {
       baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info)
+      baseTypeTrade: tradeName(opts, item.info)
     }
     if (item.info.refName === 'Chronicle of Atzoatl') {
       filters.areaLevel = {
@@ -147,12 +114,15 @@ export function createFilters (
     }
     return filters
   }
+  return null
+}
 
+function applySearchIdentity (item: ParsedItem, filters: ItemFilters, opts: CreateOptions): void {
   if (item.category === ItemCategory.Map) {
     if (item.info.area?.blighted) {
       filters.searchExact = {
         baseType: item.info.name,
-        baseTypeTrade: t(opts, ITEM_BY_REF('ITEM', 'Map')?.[0] ?? item.info),
+        baseTypeTrade: tradeName(opts, ITEM_BY_REF('ITEM', 'Map')?.[0] ?? item.info),
         discriminatorTrade: 'map',
         sub: {
           baseType: item.mapArea!.name,
@@ -164,13 +134,13 @@ export function createFilters (
     } else if (item.rarity === ItemRarity.Unique && item.uniqueBase) {
       filters.searchExact = {
         name: item.info.name,
-        nameTrade: t(opts, item.info),
-        baseTypeTrade: t(opts, item.uniqueBase)
+        nameTrade: tradeName(opts, item.info),
+        baseTypeTrade: tradeName(opts, item.uniqueBase)
       }
     } else {
       filters.searchExact = {
         baseType: item.info.name,
-        baseTypeTrade: t(opts, item.info)
+        baseTypeTrade: tradeName(opts, item.info)
       }
     }
 
@@ -189,7 +159,7 @@ export function createFilters (
     if (item.mapCompletionReward) {
       filters.mapCompletionReward = {
         name: item.mapCompletionReward.name,
-        nameTrade: t(opts, item.mapCompletionReward)
+        nameTrade: tradeName(opts, item.mapCompletionReward)
       }
     }
 
@@ -202,7 +172,7 @@ export function createFilters (
   } else if (item.info.refName === 'Expedition Logbook') {
     filters.searchExact = {
       baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info)
+      baseTypeTrade: tradeName(opts, item.info)
     }
     filters.areaLevel = {
       value: floorToBracket(item.areaLevel!, [1, 68, 73, 78, 81, 83]),
@@ -211,7 +181,7 @@ export function createFilters (
   } else if (item.category === ItemCategory.Chart) {
     filters.searchExact = {
       baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info)
+      baseTypeTrade: tradeName(opts, item.info)
     }
     filters.searchRelaxed = {
       category: item.category,
@@ -226,13 +196,13 @@ export function createFilters (
   } else if (item.rarity === ItemRarity.Unique && item.uniqueBase) {
     filters.searchExact = {
       name: item.info.name,
-      nameTrade: t(opts, item.info),
-      baseTypeTrade: t(opts, item.uniqueBase)
+      nameTrade: tradeName(opts, item.info),
+      baseTypeTrade: tradeName(opts, item.uniqueBase)
     }
   } else {
     filters.searchExact = {
       baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info)
+      baseTypeTrade: tradeName(opts, item.info)
     }
     if (item.category && CATEGORY_TO_TRADE_ID.has(item.category)) {
       let disabled = opts.exact
@@ -252,11 +222,13 @@ export function createFilters (
       }
       filters.searchRelaxed = {
         category: item.category,
-        disabled: disabled
+        disabled
       }
     }
   }
+}
 
+function applyPropertyAndFlagFilters (item: ParsedItem, filters: ItemFilters, opts: CreateOptions): void {
   if (item.sentinelCharge != null) {
     filters.sentinelCharge = {
       value: item.sentinelCharge,
@@ -271,7 +243,7 @@ export function createFilters (
   if (item.quality && item.quality >= 20 && !JEWELLERY.has(item.category!)) {
     if (
       item.category === ItemCategory.Flask || item.category === ItemCategory.Tincture ||
-      (getPropQuality(item) === 0) || opts.exact // for Weapons & Armour
+      (getPropQuality(item) === 0) || opts.exact
     ) {
       filters.quality = {
         value: item.quality,
@@ -289,7 +261,6 @@ export function createFilters (
 
   const forAdornedJewel = (
     item.rarity === ItemRarity.Magic &&
-    // item.isCorrupted && -- let the buyer corrupt
     (item.category === ItemCategory.Jewel || item.category === ItemCategory.AbyssJewel))
 
   if (!item.isUnmodifiable && (item.info.craftable || item.rarity === ItemRarity.Unique)) {
@@ -328,9 +299,7 @@ export function createFilters (
 
   if (item.isMirrored) {
     filters.mirrored = { disabled: false, hidden: false }
-  } else if (
-    item.info.craftable && !item.isCorrupted
-  ) {
+  } else if (item.info.craftable && !item.isCorrupted) {
     filters.mirrored = { disabled: true, hidden: true }
   }
 
@@ -344,9 +313,7 @@ export function createFilters (
     filters.split = { disabled: true, hidden: true }
   }
 
-  if (!item.isFractured &&
-    (item.info.craftable && !item.isCorrupted && !item.isMirrored)
-  ) {
+  if (!item.isFractured && (item.info.craftable && !item.isCorrupted && !item.isMirrored)) {
     filters.fractured = { value: false }
   }
 
@@ -360,12 +327,14 @@ export function createFilters (
       disabled: !opts.exact
     }))
   }
+}
 
+function applyItemLevelAndSpecialFilters (item: ParsedItem, filters: ItemFilters, opts: CreateOptions): void {
   if (item.itemLevel) {
     if (
       item.rarity !== ItemRarity.Unique &&
       item.category !== ItemCategory.Map &&
-      item.category !== ItemCategory.Jewel && /* https://pathofexile.gamepedia.com/Jewel#Affixes */
+      item.category !== ItemCategory.Jewel &&
       item.category !== ItemCategory.HeistBlueprint &&
       item.category !== ItemCategory.HeistContract &&
       item.category !== ItemCategory.Chart &&
@@ -382,7 +351,6 @@ export function createFilters (
           disabled: !opts.exact
         }
       } else {
-        // TODO limit level by item type
         filters.itemLevel = {
           value: Math.min(item.itemLevel, 86),
           disabled: (!opts.exact || item.category === ItemCategory.Flask || item.category === ItemCategory.Tincture)
@@ -401,7 +369,6 @@ export function createFilters (
       if (item.itemLevel >= 75 && [
         'Agnerod', 'Agnerod East', 'Agnerod North', 'Agnerod South', 'Agnerod West'
       ].includes(item.info.refName)) {
-        // https://pathofexile.gamepedia.com/The_Vinktar_Square
         const normalizedLvl =
           item.itemLevel >= 82 ? 82
             : item.itemLevel >= 80 ? 80
@@ -431,10 +398,8 @@ export function createFilters (
       disabled: false
     }
 
-    if (item.rarity !== ItemRarity.Unique) {
-      if (filters.itemLevel) {
-        filters.itemLevel.disabled = false
-      }
+    if (item.rarity !== ItemRarity.Unique && filters.itemLevel) {
+      filters.itemLevel.disabled = false
     }
   }
 
@@ -460,91 +425,58 @@ export function createFilters (
       }
     }
   }
-
-  return filters
 }
 
-function createGemFilters (
+/**
+ * Builds item-level trade filters for a parsed Path of Exile item across PoE 1 and PoE 2.
+ * @param item - Parsed source item.
+ * @param opts - Preset options (league, currency, exact mode, localization).
+ * @param adapter - Optional game adapter override (defaults to active `AppConfig().game`).
+ * @returns Populated `ItemFilters` structure.
+ */
+export function createFilters (
   item: ParsedItem,
-  filters: ItemFilters,
-  opts: CreateOptions
-) {
-  if (!item.info.gem!.transfigured) {
-    filters.searchExact = {
-      baseType: item.info.name,
-      baseTypeTrade: t(opts, item.info)
-    }
-  } else {
-    const normalGem = ITEM_BY_REF('GEM', item.info.gem!.normalVariant!)![0]
-    filters.searchExact = {
-      baseType: item.info.name,
-      baseTypeTrade: t(opts, normalGem),
-      discriminatorTrade: item.info.tradeDisc!
-    }
-  }
-
-  if (item.vaalGem) {
-    filters.searchExact.sub = {
-      baseType: item.vaalGem.name,
-      baseTypeTrade: t(opts, item.vaalGem),
-      discriminatorTrade: item.info.tradeDisc,
-      disabled: false
+  opts: CreateOptions,
+  adapter: IGameAdapter = getGameAdapter(AppConfig().game)
+): ItemFilters {
+  const filters: ItemFilters = {
+    searchExact: {},
+    trade: {
+      offline: false,
+      onlineInLeague: false,
+      merchantOnly: opts.merchantOnly &&
+        !(item.info.exchangeable && !item.info.tradeTag),
+      listed: null,
+      currency: opts.currency,
+      league: opts.league,
+      collapseListings: opts.collapseListings,
+      collapseMerchant: false
     }
   }
 
-  filters.corrupted = {
-    value: Boolean(item.isCorrupted),
-    twice: Boolean(item.isCorrupted?.twice)
-  }
-
-  if (!item.imbuedGem && item.isCorrupted && item.gemLevel! >= 20) {
-    filters.imbuedGem = {
-      disabled: true
+  if (
+    (!item.info.craftable || CONSUMABLE_CRAFTABLE_ITEM.has(item.category!)) &&
+    item.rarity !== ItemRarity.Unique
+  ) {
+    if (!opts.currency) {
+      filters.trade.currency = adapter.defaultTradeCurrency
+    }
+    if (
+      item.info.refName !== 'Mercenary Warrant' &&
+      item.info.refName !== 'Viscera'
+    ) {
+      filters.trade.collapseMerchant = true
     }
   }
 
-  filters.gemLevel = {
-    value: item.gemLevel!,
-    disabled: (item.gemLevel! < item.info.gem!.maxLevel)
+  const simpleResult = tryBuildSimpleItemFilters(item, filters, opts)
+  if (simpleResult) {
+    return simpleResult
   }
 
-  if (item.quality) {
-    filters.quality = {
-      value: item.quality,
-      disabled: (item.info.gem!.maxLevel === 1) ? false
-        : (item.info.gem!.maxLevel === 20 && !item.info.gem!.transfigured)
-            ? (item.quality < 16)
-            : (item.quality < 20)
-    }
-  }
+  applySearchIdentity(item, filters, opts)
+  applyPropertyAndFlagFilters(item, filters, opts)
+  applyItemLevelAndSpecialFilters(item, filters, opts)
 
   return filters
-}
-
-function t (opts: CreateOptions, info: BaseType) {
-  return (opts.useEn) ? info.refName : info.name
-}
-
-export function floorToBracket (value: number, brackets: readonly number[]) {
-  let prev = brackets[0]
-  for (const num of brackets) {
-    if (num > value) {
-      return prev
-    } else {
-      prev = num
-    }
-  }
-  return prev
-}
-
-function ceilToBracket (value: number, brackets: readonly number[]) {
-  let prev = brackets[0]
-  for (const num of brackets) {
-    if (num < value) {
-      return prev
-    } else {
-      prev = num
-    }
-  }
-  return prev
 }

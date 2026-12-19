@@ -1,13 +1,26 @@
 import { Host } from '@/web/background/IPC'
-import { poe2Adapter } from '../poe2'
+import type { IHourlyVolumeDisplay, IPriceDatabaseEntry } from '../types'
+
+export type { IHourlyVolumeDisplay, IPriceDatabaseEntry }
 
 /**
- * Normalized price database section consumed by `Prices.ts`.
+ * Builds the `poe.ninja` PoE 2 Currency Exchange overview endpoint URL.
+ * @param leagueId - Active PoE 2 league identifier.
+ * @param type - Exchange overview category type.
+ * @returns Relative proxy URL without protocol.
  */
-export interface IPriceDatabaseEntry {
-  ns: string
-  url: string
-  lines: string
+export function getPoe2ExchangeOverviewUrl (leagueId: string, type: string): string {
+  return `poe.ninja/poe2/api/economy/exchange/current/overview?league=${leagueId}&type=${type}`
+}
+
+/**
+ * Builds the `poe.ninja` PoE 2 Stash item overview endpoint URL.
+ * @param leagueId - Active PoE 2 league identifier.
+ * @param type - Stash overview category type.
+ * @returns Relative proxy URL without protocol.
+ */
+export function getPoe2StashOverviewUrl (leagueId: string, type: string): string {
+  return `poe.ninja/poe2/api/economy/stash/current/item/overview?league=${leagueId}&type=${type}`
 }
 
 const POE2_EXCHANGE_TYPES: Array<[string, string]> = [
@@ -58,12 +71,6 @@ export function normalizePoe2PrimaryValue (
   return value
 }
 
-export interface IHourlyVolumeDisplay {
-  text: string
-  liquidity: 'high' | 'medium' | 'low'
-  label: string
-}
-
 /**
  * Formats an hourly trade volume (in Exalted Orbs/hour) with a liquidity tier.
  * @param hourlyExalted - Normalized hourly volume in Exalted Orbs.
@@ -106,11 +113,12 @@ export function formatHourlyVolume (
  */
 export async function loadPoe2NinjaPrices (
   leagueId: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  proxyFetch: typeof fetch = Host.proxy
 ): Promise<IPriceDatabaseEntry[]> {
   const exchangePromise = Promise.all(POE2_EXCHANGE_TYPES.map(async ([type, url]) => {
     try {
-      const resp = await Host.proxy(poe2Adapter.getPoeNinjaExchangeOverviewUrl(leagueId, type), {
+      const resp = await proxyFetch(getPoe2ExchangeOverviewUrl(leagueId, type), {
         signal
       })
       if (!resp.ok) return null
@@ -151,7 +159,7 @@ export async function loadPoe2NinjaPrices (
 
   const stashPromise = Promise.all(POE2_STASH_TYPES.map(async ([type, url, ns]) => {
     try {
-      const resp = await Host.proxy(poe2Adapter.getPoeNinjaStashOverviewUrl(leagueId, type), {
+      const resp = await proxyFetch(getPoe2StashOverviewUrl(leagueId, type), {
         signal
       })
       if (!resp.ok) return null

@@ -37,6 +37,9 @@ export const poe1Adapter: IGameAdapter = {
   },
   shouldValidateDelayedStats: true,
   supportsBlightedMaps: true,
+  shouldHideFixedStats: true,
+  shouldHideUniqueBaseImplicits: true,
+  showLowModTiers: false,
 
   resolveDataPath (lang: string): string {
     return lang === 'pt-BR' ? 'en' : lang
@@ -44,6 +47,20 @@ export const poe1Adapter: IGameAdapter = {
 
   normalizeClientStrings (loaded) {
     return loaded
+  },
+
+  parseSectionProps () {},
+
+  parseElementalDamageLine () {
+    return undefined
+  },
+
+  resolveModHeaderType () {
+    return undefined
+  },
+
+  formatModTierLabel () {
+    return undefined
   },
 
   getLeaguesUrl (apiHost: string): string {
@@ -100,5 +117,9 @@ export const poe1Adapter: IGameAdapter = {
 
   getPoeNinjaWebUrl (leagueSlug: string, categoryUrl: string, detailsId: string): string {
     return `https://poe.ninja/poe1/economy/${leagueSlug}/${categoryUrl}/${detailsId}`
+  },
+
+  formatTradeVolume () {
+    return undefined
   }
 }

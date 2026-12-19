@@ -1,19 +1,19 @@
 import { screen, globalShortcut } from 'electron'
-import { uIOhook, UiohookKey, UiohookWheelEvent } from 'uiohook-napi'
-import { isModKey, KeyToElectron, mergeTwoHotkeys } from '../../../ipc/KeyToCode'
+import { uIOhook, UiohookKey } from 'uiohook-napi'
+import { isModKey } from '../../../ipc/KeyToCode'
 import { typeInChat, stashSearch } from './text-box'
 import { WidgetAreaTracker } from '../windowing/WidgetAreaTracker'
 import { HostClipboard } from './HostClipboard'
 import { OcrWorker } from '../vision/link-main'
+import { pressKeysToCopyItemText } from './copy-sequence'
+import { eventToString, shortcutToElectron, UiohookToName, type UiohookKeyT } from './keymap'
+import { isStashArea } from './stash-wheel'
 import type { ShortcutAction } from '../../../ipc/types'
 import type { Logger } from '../RemoteLogger'
 import type { OverlayWindow } from '../windowing/OverlayWindow'
 import type { GameWindow } from '../windowing/GameWindow'
 import type { GameConfig } from '../host-files/GameConfig'
 import type { ServerEvents } from '../server'
-
-type UiohookKeyT = keyof typeof UiohookKey
-const UiohookToName = Object.fromEntries(Object.entries(UiohookKey).map(([k, v]) => ([v, k])))
 
 export class Shortcuts {
   private actions: ShortcutAction[] = []
@@ -211,67 +211,4 @@ export class Shortcuts {
   private unregister () {
     globalShortcut.unregisterAll()
   }
-}
-
-function pressKeysToCopyItemText (pressedModKeys: string[] = [], showModsKey: string) {
-  // 3.29: Copying an item's text now always copies the advanced description format.
-  showModsKey = 'Ctrl'
-
-  let keys = mergeTwoHotkeys('Ctrl + C', showModsKey).split(' + ')
-  keys = keys.filter(key => key !== 'C')
-  if (process.platform !== 'darwin') {
-    // On non-Mac platforms, don't toggle keys that are already being pressed.
-    //
-    // For unknown reasons, we need to toggle pressed keys on Mac for advanced
-    // mod descriptions to be copied. You can test this by setting the shortcut
-    // to "Alt + any letter". They'll work with this line, but not if it's
-    // commented out.
-    keys = keys.filter(key => !pressedModKeys.includes(key))
-  }
-
-  for (const key of keys) {
-    uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'down')
-  }
-
-  // finally press `C` to copy text
-  uIOhook.keyTap(UiohookKey.C)
-
-  keys.reverse()
-  for (const key of keys) {
-    uIOhook.keyToggle(UiohookKey[key as UiohookKeyT], 'up')
-  }
-}
-
-function isStashArea (mouse: UiohookWheelEvent, poeWindow: GameWindow): boolean {
-  if (!poeWindow.bounds ||
-      mouse.x > (poeWindow.bounds.x + poeWindow.uiSidebarWidth)) return false
-
-  return (mouse.y > (poeWindow.bounds.y + poeWindow.bounds.height * 154 / 1600) &&
-          mouse.y < (poeWindow.bounds.y + poeWindow.bounds.height * 1192 / 1600))
-}
-
-function eventToString (e: { keycode: number, ctrlKey: boolean, altKey: boolean, shiftKey: boolean }) {
-  const { ctrlKey, shiftKey, altKey } = e
-
-  let code = UiohookToName[e.keycode]
-  if (!code) return 'not_supported_key'
-
-  if (code === 'Shift' || code === 'Alt' || code === 'Ctrl') return code
-
-  if (ctrlKey && shiftKey && altKey) code = `Ctrl + Shift + Alt + ${code}`
-  else if (shiftKey && altKey) code = `Shift + Alt + ${code}`
-  else if (ctrlKey && shiftKey) code = `Ctrl + Shift + ${code}`
-  else if (ctrlKey && altKey) code = `Ctrl + Alt + ${code}`
-  else if (altKey) code = `Alt + ${code}`
-  else if (ctrlKey) code = `Ctrl + ${code}`
-  else if (shiftKey) code = `Shift + ${code}`
-
-  return code
-}
-
-function shortcutToElectron (shortcut: string) {
-  return shortcut
-    .split(' + ')
-    .map(k => KeyToElectron[k as keyof typeof KeyToElectron])
-    .join('+')
 }

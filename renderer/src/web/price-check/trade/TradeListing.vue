@@ -95,10 +95,11 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, watch, PropType, inject, shallowReactive, shallowRef } from 'vue'
+import { defineComponent, computed, watch, PropType, inject } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
-import { requestTradeResultList, requestResults, createTradeRequest, PricingResult, SearchResult } from './pathofexile-trade'
+import { createTradeRequest } from './pathofexile-trade'
+import { useTradeListingSearch } from './useTradeListingSearch'
 import { getTradeEndpoint } from './common'
 import { AppConfig } from '@/web/Config'
 import { getGameAdapter } from '@/games'
@@ -112,105 +113,6 @@ import TradeLinks from './TradeLinks.vue'
 const slowdown = artificialSlowdown(900)
 
 const SHOW_RESULTS = 20
-const API_FETCH_LIMIT = 100
-const MIN_NOT_GROUPED = 7
-const MIN_GROUPED = 10
-
-function useTradeApi () {
-  let searchId = 0
-  let collapseMerchant = false
-  const error = shallowRef<string | null>(null)
-  const searchResult = shallowRef<SearchResult | null>(null)
-  const fetchResults = shallowRef<PricingResult[]>([])
-
-  const groupedResults = computed(() => {
-    const out: Array<PricingResult & { listedTimes: number }> = []
-    for (const result of fetchResults.value) {
-      if (result == null) break
-      if (out.length === 0 || (result.hasFee && !collapseMerchant)) {
-        out.push({ listedTimes: 1, ...result })
-        continue
-      }
-      const existingRes = out.find((added, idx) =>
-        (
-          added.accountName === result.accountName &&
-          added.priceCurrency === result.priceCurrency &&
-          added.priceAmount === result.priceAmount
-        ) ||
-        (
-          added.accountName === result.accountName &&
-          (out.length - idx) <= 2 // last or prev
-        )
-      )
-      if (existingRes) {
-        if (existingRes.stackSize) {
-          existingRes.stackSize += result.stackSize!
-        } else {
-          existingRes.listedTimes += 1
-        }
-      } else {
-        out.push({ listedTimes: 1, ...result })
-      }
-    }
-    return out
-  })
-
-  async function search (filters: ItemFilters, stats: FilterOrGroup[]) {
-    try {
-      searchId += 1
-      error.value = null
-      searchResult.value = null
-      const _fetchResults: PricingResult[] = shallowReactive([])
-      fetchResults.value = _fetchResults
-
-      const _searchId = searchId
-      const request = createTradeRequest(filters, stats)
-      const _searchResult = await requestTradeResultList(request, filters.trade.league)
-      if (_searchId !== searchId) {
-        return
-      }
-      searchResult.value = _searchResult
-      collapseMerchant = filters.trade.collapseMerchant
-
-      // first two req are parallel, then sequential on demand
-      {
-        const r1 = (_searchResult.result.length > 0)
-          ? requestResults(_searchResult.id, _searchResult.result.slice(0, 10), { accountName: AppConfig().accountName })
-              .then(results => { _fetchResults.push(...results) })
-          : Promise.resolve()
-        const r2 = (_searchResult.result.length > 10)
-          ? requestResults(_searchResult.id, _searchResult.result.slice(10, 20), { accountName: AppConfig().accountName })
-              .then(results => r1
-                .then(() => { _fetchResults.push(...results) }))
-          : Promise.resolve()
-        await Promise.all([r1, r2])
-      }
-
-      let fetched = 20
-      async function fetchMore (): Promise<void> {
-        if (_searchId !== searchId) return
-        const totalGrouped = groupedResults.value.length
-        const totalNotGrouped = groupedResults.value.reduce((len, res) =>
-          res.listedTimes <= 2 ? len + 1 : len, 0)
-        if (
-          (totalNotGrouped < MIN_NOT_GROUPED || totalGrouped < MIN_GROUPED) &&
-          fetched < _searchResult.result.length &&
-          fetched < API_FETCH_LIMIT
-        ) {
-          await requestResults(_searchResult.id, _searchResult.result.slice(fetched, fetched + 10), { accountName: AppConfig().accountName })
-            .then(results => { _fetchResults.push(...results) })
-          fetched += 10
-          return fetchMore()
-        }
-      }
-      return fetchMore()
-    } catch (err) {
-      error.value = (err as Error).message
-    }
-  }
-
-  return { error, searchResult, groupedResults, search }
-}
 
 export default defineComponent({
   components: { OnlineFilter, TradeLinks, UiErrorBox },
@@ -236,7 +138,7 @@ export default defineComponent({
       slowdown.reset(item)
     }, { immediate: true })
 
-    const { error, searchResult, groupedResults, search } = useTradeApi()
+    const { error, searchResult, groupedResults, search } = useTradeListingSearch()
 
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
 

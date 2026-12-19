@@ -96,16 +96,15 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, computed, watch, ComputedRef, Ref, shallowRef, shallowReactive, inject, readonly } from 'vue'
+import { defineComponent, PropType, computed, watch, shallowRef, inject } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
-import { BulkSearch, execBulkSearch, createTradeRequest, PricingResult } from './pathofexile-bulk'
+import { createTradeRequest, type PricingResult } from './pathofexile-bulk'
+import { mergeWithMarketRatio, type IMarketRatio } from './market-ratio'
+import { useMarketRatioFinder, useTradeBulkSearch } from './useTradeBulkSearch'
 import { getTradeEndpoint } from './common'
 import { AppConfig } from '@/web/Config'
 import { getGameAdapter } from '@/games'
-import { usePoeninja } from '@/web/background/Prices'
-import { useLeagues } from '@/web/background/Leagues'
-import { getDetailsId } from '../trends/getDetailsId'
 import { ItemFilters } from '../filters/interfaces'
 import { ParsedItem } from '@/parser'
 import { PriceCheckWidget } from '@/web/overlay/interfaces'
@@ -114,156 +113,6 @@ import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
 
 const slowdown = artificialSlowdown(900)
-
-function useBulkApi () {
-  type BulkSearchExtended = Record<'xchgChaos' | 'xchgStable', {
-    listed: Ref<BulkSearch | null>
-    listedLazy: ComputedRef<readonly PricingResult[]>
-  }>
-
-  let searchId = 0
-  const error = shallowRef<string | null>(null)
-  const result = shallowRef<BulkSearchExtended | null>(null)
-
-  async function search (item: ParsedItem, filters: ItemFilters) {
-    try {
-      searchId += 1
-      error.value = null
-      result.value = null
-
-      const _searchId = searchId
-
-      // override, because at league start many players set wrong price, and this breaks optimistic search
-      const primaryCurr = getGameAdapter(AppConfig().game).primaryCurrencyId
-      const primaryRefName = (primaryCurr === 'exalted') ? 'Exalted Orb' : 'Chaos Orb'
-      const have = (item.info.refName === primaryRefName)
-        ? ['divine']
-        : (item.info.refName === 'Divine Orb')
-            ? [primaryCurr]
-            : ['divine', primaryCurr]
-
-      const optimisticSearch = await execBulkSearch(
-        item, filters, have, { accountName: AppConfig().accountName })
-      if (_searchId === searchId) {
-        result.value = {
-          xchgStable: getResultsByHave(item, filters, optimisticSearch, 'divine'),
-          xchgChaos: getResultsByHave(item, filters, optimisticSearch, primaryCurr)
-        }
-      }
-    } catch (err) {
-      error.value = (err as Error).message
-    }
-  }
-
-  function getResultsByHave (
-    item: ParsedItem,
-    filters: ItemFilters,
-    preloaded: Array<BulkSearch | null>,
-    have: 'divine' | 'chaos' | 'exalted'
-  ) {
-    const _result = shallowRef(
-      preloaded.some(res => res?.haveTag === have)
-        ? shallowReactive(preloaded.find(res => res?.haveTag === have)!)
-        : null)
-    const items = shallowRef<PricingResult[]>(_result.value?.listed ?? [])
-    let requested: boolean = (_result.value != null)
-
-    const listedLazy = computed(() => {
-      if (!requested) {
-        ;(async function () {
-          try {
-            requested = true
-            _result.value = shallowReactive((await execBulkSearch(
-              item, filters, [have], { accountName: AppConfig().accountName }))[0]!
-            )
-            items.value = _result.value.listed
-            const otherHave = (have === 'divine')
-              ? result.value!.xchgChaos.listed.value!
-              : result.value!.xchgStable.listed.value!
-            // fix best guess we did while making optimistic search
-            otherHave.total -= _result.value.total
-          } catch (err) {
-            error.value = (err as Error).message
-          }
-        })()
-      }
-
-      return items.value
-    })
-
-    return { listed: _result, listedLazy }
-  }
-
-  return { error, result, search }
-}
-
-interface MarketRatio extends Pick<PricingResult, 'exchangeAmount' | 'itemAmount'> {
-  id: 'market-ratio'
-  marketRatio: true
-}
-
-function mergeWithMarketRatio (results: readonly PricingResult[], marketRatio: MarketRatio): Array<PricingResult | MarketRatio> {
-  if (!results.length) return [marketRatio]
-
-  const out: Array<PricingResult | MarketRatio> = [...results]
-  let insertIdx = results.findIndex(result =>
-    (result.exchangeAmount / result.itemAmount) >= (marketRatio.exchangeAmount / marketRatio.itemAmount))
-  if (insertIdx === -1) {
-    insertIdx = results.length
-  }
-  out.splice(insertIdx, 0, marketRatio)
-  return out
-}
-
-function useMarketRatioFinder () {
-  type MarketRatioMap = Record<'xchgChaos' | 'xchgStable', MarketRatio | undefined>
-
-  const { selected: defaultLeague } = useLeagues()
-  const { findPriceByQuery, xchgRate } = usePoeninja()
-  const marketRatio = shallowRef<MarketRatioMap>({ xchgChaos: undefined, xchgStable: undefined })
-
-  function find (item: ParsedItem, filters: ItemFilters): void {
-    marketRatio.value = { xchgChaos: undefined, xchgStable: undefined }
-
-    if (filters.trade.league !== defaultLeague.value?.id) return
-
-    const detailsId = getDetailsId(item)
-    const priceEntry = detailsId && findPriceByQuery(detailsId)
-    if (!priceEntry) return
-
-    let xchgChaos: MarketRatio | undefined
-    if (priceEntry.chaos < ((xchgRate.value || 9999) * 1.06)) {
-      let price: number
-      let items: number
-      if (priceEntry.chaos > 4) {
-        price = priceEntry.chaos
-        items = 1
-      } else {
-        price = (priceEntry.chaos > 1) ? 20 : 10
-        items = price / priceEntry.chaos
-      }
-      xchgChaos = { id: 'market-ratio', marketRatio: true, exchangeAmount: price, itemAmount: items }
-    }
-
-    let xchgStable: MarketRatio | undefined
-    if (xchgRate.value !== undefined) {
-      let price: number
-      let items: number
-      if (priceEntry.chaos > (xchgRate.value * 0.94)) {
-        price = priceEntry.chaos / xchgRate.value
-        items = 1
-      } else {
-        price = (priceEntry.chaos > (xchgRate.value * 0.2)) ? 2 : 1
-        items = price * (xchgRate.value / priceEntry.chaos)
-      }
-      xchgStable = { id: 'market-ratio', marketRatio: true, exchangeAmount: price, itemAmount: items }
-    }
-
-    marketRatio.value = { xchgChaos, xchgStable }
-  }
-
-  return { marketRatio: readonly(marketRatio), find }
-}
 
 export default defineComponent({
   components: { OnlineFilter, TradeLinks, UiErrorBox },
@@ -280,7 +129,7 @@ export default defineComponent({
   },
   setup (props, ctx) {
     const widget = computed(() => AppConfig<PriceCheckWidget>('price-check')!)
-    const { error, result, search } = useBulkApi()
+    const { error, result, search } = useTradeBulkSearch()
     const { marketRatio, find: findMarketRatio } = useMarketRatioFinder()
 
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
@@ -292,7 +141,7 @@ export default defineComponent({
     }, { immediate: true })
 
     const selectedResults = computed(() => {
-      const arr = Array<PricingResult | MarketRatio | undefined>(20)
+      const arr = Array<PricingResult | IMarketRatio | undefined>(20)
       if (!slowdown.isReady.value || !result.value) return arr
 
       const listed = result.value[selectedCurr.value].listedLazy.value

@@ -68,7 +68,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, inject, PropType, shallowRef, watch, computed, nextTick, provide } from 'vue'
+import { defineComponent, inject, PropType, shallowRef, watch, computed, nextTick } from 'vue'
 import { Result, ok, err } from 'neverthrow'
 import { useI18n } from 'vue-i18n'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
@@ -88,6 +88,7 @@ import CheckPositionCircle from './CheckPositionCircle.vue'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
 import { PriceCheckWidget, WidgetManager, WidgetSpec } from '../overlay/interfaces'
+import { useBuiltinBrowser } from './useBuiltinBrowser'
 
 type ParseError = { name: string; message: string; rawText: ParsedItem['rawText'] }
 
@@ -213,10 +214,11 @@ export default defineComponent({
       }
     })
 
+    const { isBrowserShown, iframeEl, closeBrowser } = useBuiltinBrowser(wm, props.config)
+
     const leagues = useLeagues()
     const title = computed(() => leagues.selectedId.value || 'Awakened PoE Trade')
     const stableOrbCost = computed(() => (xchgRate.value) ? Math.round(xchgRate.value) : null)
-    const isBrowserShown = computed(() => props.config.wmFlags.includes('has-browser'))
     const overlayKey = computed(() => AppConfig().overlayKey)
     const showCheckPos = computed(() => wm.active.value && props.config.showCursor)
     const isLeagueSelected = computed(() => Boolean(leagues.selectedId.value))
@@ -228,16 +230,6 @@ export default defineComponent({
           ? 'inventory'
           : 'stash'
           // or {chat, vendor, center of screen}
-      }
-    })
-
-    watch(isBrowserShown, (isShown) => {
-      if (isShown) {
-        wm.setFlag(props.config.wmId, 'hide-on-blur', false)
-        wm.setFlag(props.config.wmId, 'invisible-on-blur', true)
-      } else {
-        wm.setFlag(props.config.wmId, 'invisible-on-blur', false)
-        wm.setFlag(props.config.wmId, 'hide-on-blur', true)
       }
     })
 
@@ -260,21 +252,6 @@ export default defineComponent({
       wm.setFlag(settings.wmId, `settings::widget=${props.config.wmId}`, true)
       wm.show(settings.wmId)
     }
-
-    const iframeEl = shallowRef<HTMLIFrameElement | null>(null)
-
-    function showBrowser (url: string) {
-      wm.setFlag(props.config.wmId, 'has-browser', true)
-      nextTick(() => {
-        iframeEl.value!.src = url
-      })
-    }
-
-    function closeBrowser () {
-      wm.setFlag(props.config.wmId, 'has-browser', false)
-    }
-
-    provide<(url: string) => void>('builtin-browser', showBrowser)
 
     const { t } = useI18n()
 

@@ -18,10 +18,17 @@ Raw `StatCalculated` entries cannot be sent directly to the trade API: they need
 
 ## Shape
 
-- `FiltersCreationContext` (`renderer/src/web/price-check/filters/create-stat-filters.ts:18`).
-- `createExactStatFilters` (`:26`), `initUiModFilters` (`:141`), `calculatedStatToFilter` (`:195`).
+- `create-stat-filters.ts` exports `FiltersCreationContext`, `initUiModFilters(item, opts, adapter?)`, and re-exports `calculatedStatToFilter` and `createExactStatFilters`.
+- Decomposed modules under `renderer/src/web/price-check/filters/stat-filters/`:
+  - `roll-adjustments.ts` (`filterFillMinMax`, `filterAdjustmentForNegate`)
+  - `calculated-filter.ts` (`calculatedStatToFilter`)
+  - `exact-filters.ts` (`createExactStatFilters`)
+  - `visibility-rules.ts` (`hideNotVariableStat`, reading `IGameAdapter.shouldHideFixedStats`)
+  - `special-rules.ts` (`applyClusterJewelRules`, `applyFlaskRules`, `showHasEmptyModifier`)
+  - `defaults.ts` (`enableAllFilters`, `enableGoodRolledFilters`)
+  - `final-tweaks.ts` (`finalFilterTweaks`, reading `IGameAdapter.shouldHideUniqueBaseImplicits`)
 
-Citations: `renderer/src/web/price-check/filters/create-stat-filters.ts:18-26`, `renderer/src/web/price-check/filters/create-stat-filters.ts:141`, `renderer/src/web/price-check/filters/create-stat-filters.ts:195`
+Citations: `renderer/src/web/price-check/filters/create-stat-filters.ts`, `renderer/src/web/price-check/filters/stat-filters/`
 
 ## Connected to
 

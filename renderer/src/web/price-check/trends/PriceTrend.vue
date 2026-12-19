@@ -71,7 +71,9 @@
 import { defineComponent, PropType, computed, watch } from 'vue'
 import { useI18nNs } from '@/web/i18n'
 import { usePoeninja } from '@/web/background/Prices'
-import { formatHourlyVolume } from '@/games/poe2/prices'
+import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
+import { deltaFromGraph } from './trend-delta'
 import { isValuableBasetype, getDetailsId } from './getDetailsId'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
 import VueApexcharts from 'vue3-apexcharts'
@@ -117,7 +119,7 @@ export default defineComponent({
         price: price,
         change: deltaFromGraph(trend.graph),
         hourlyVolume: (typeof trend.volume === 'number' && trend.volume > 0)
-          ? formatHourlyVolume(trend.volume, xchgRate.value)
+          ? getGameAdapter(AppConfig().game).formatTradeVolume(trend.volume, xchgRate.value)
           : undefined,
         url: trend.url
       }
@@ -144,39 +146,6 @@ export default defineComponent({
     }
   }
 })
-
-function deltaFromGraph (graphPoints: Array<number | null>) {
-  const points = graphPoints.filter(p => p != null) as number[]
-  if (points.length < 2) return null
-
-  let forecast = 'const'
-  if (points.length === 7) {
-    if (
-      points.filter(p => p > 0).length >= 4 ||
-      points.slice(4).every(p => p > 0)
-    ) {
-      forecast = 'up'
-    } else if (
-      points.filter(p => p < 0).length >= 4 ||
-      points.slice(4).every(p => p < 0)
-    ) {
-      forecast = 'down'
-    }
-  }
-
-  const mean = points.reduce((a, b) => a + b) / points.length
-  const changeVal = Math.sqrt(points.map(x => Math.pow(x - mean, 2)).reduce((a, b) => a + b) / (points.length - 1))
-
-  return {
-    graph: {
-      points,
-      drawMin: Math.min(...points) - (changeVal || 1),
-      drawMax: Math.max(...points) + (changeVal || 1)
-    },
-    forecast,
-    text: `${Math.round(changeVal * 2)}\u2009%`
-  }
-}
 </script>
 
 <style lang="postcss" module>

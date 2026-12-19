@@ -18,10 +18,11 @@ Rendering widgets over a running game requires OS-specific window attachment, fo
 
 ## Shape
 
-- `OverlayWindow` class (`main/src/windowing/OverlayWindow.ts:8`), constructed in `main/src/main.ts:40`.
-- Updated via `overlay.updateOpts(cfg.overlayKey, cfg.windowTitle)` (`main/src/main.ts:44`) and loaded via `overlay.loadAppPage(port)` (`main/src/main.ts:55`).
+- `OverlayWindow` class (`main/src/windowing/OverlayWindow.ts`), constructed in `main/src/main.ts:40`.
+- Updated via `overlay.updateOpts(cfg.overlayKey, cfg.windowTitle, cfg.game)` (`main/src/main.ts:44`) and loaded via `overlay.loadAppPage(port)` (`main/src/main.ts:55`).
+- Input accelerator normalization extracted to `main/src/windowing/input-accelerator.ts` (`normalizeElectronInputToShortcut`).
 
-Citations: `main/src/windowing/OverlayWindow.ts:8`, `main/src/main.ts:40-55`
+Citations: `main/src/windowing/OverlayWindow.ts`, `main/src/windowing/input-accelerator.ts`, `main/src/main.ts:40-55`
 
 ## Connected to
 

@@ -11,6 +11,7 @@ import { defineComponent, PropType, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ItemCategory, ParsedItem } from '@/parser'
 import { AppConfig } from '@/web/Config'
+import { getGameAdapter } from '@/games'
 import { FilterTag, StatFilter } from './interfaces'
 
 export default defineComponent({
@@ -27,7 +28,7 @@ export default defineComponent({
   setup (props) {
     const tags = computed(() => {
       const { filter, item } = props
-      const isPoe2 = AppConfig().game === 'poe2'
+      const adapter = getGameAdapter(AppConfig().game)
       const out: Array<{ type: string, tier: number, label?: string }> = []
 
       if (filter.mercenary?.tier) {
@@ -44,10 +45,7 @@ export default defineComponent({
         const tier = source.modifier.info.tier
         if (!tier) continue
 
-        const gen = source.modifier.info.generation
-        const poe2Label = isPoe2
-          ? `${gen === 'prefix' ? 'P' : gen === 'suffix' ? 'S' : 'T'}${tier}`
-          : undefined
+        const tierLabel = adapter.formatModTierLabel(tier, source.modifier.info.generation)
 
         if ((
           filter.tag === FilterTag.Explicit ||
@@ -59,12 +57,12 @@ export default defineComponent({
           item.category !== ItemCategory.MemoryLine &&
           item.category !== ItemCategory.Idol
         )) {
-          if (tier === 1) out.push({ type: 'tier-1', tier, label: poe2Label })
-          else if (tier === 2) out.push({ type: 'tier-2', tier, label: poe2Label })
-          else if (isPoe2) out.push({ type: 'tier-low', tier, label: poe2Label })
+          if (tier === 1) out.push({ type: 'tier-1', tier, label: tierLabel })
+          else if (tier === 2) out.push({ type: 'tier-2', tier, label: tierLabel })
+          else if (adapter.showLowModTiers) out.push({ type: 'tier-low', tier, label: tierLabel })
         } else if (tier >= 2) {
           // fractured, explicit-* filters
-          out.push({ type: 'not-tier-1', tier, label: poe2Label })
+          out.push({ type: 'not-tier-1', tier, label: tierLabel })
         }
       }
       out.sort((a, b) => a.tier - b.tier)

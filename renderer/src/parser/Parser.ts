@@ -27,6 +27,7 @@ interface ParserState extends ParsedItem {
   name: string
   baseType: string | undefined
   infoVariants: BaseType[]
+  allowUnknownUniqueBase?: boolean
 }
 
 const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
@@ -93,7 +94,20 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
 
 const VALUE_AUGMENTED = ' (augmented)'
 
-export function parseClipboard (clipboard: string): Result<ParsedItem, string> {
+export function parseClipboard (
+  clipboard: string,
+  options: {
+    game?: 'poe1' | 'poe2'
+    allowUnknownUniqueBase?: boolean
+    onDiagnostic?: (level: 'warn' | 'error', message: string) => void
+  } = {}
+): Result<ParsedItem, string> {
+  function logDiagnostic (level: 'warn' | 'error', label: string, details: Record<string, unknown>) {
+    const message = `${label} ${JSON.stringify(details)}`
+    console[level](message)
+    options.onDiagnostic?.(level, message)
+  }
+
   try {
     let sections = itemTextToSections(clipboard)
 
@@ -103,16 +117,31 @@ export function parseClipboard (clipboard: string): Result<ParsedItem, string> {
       sections.shift() // remove first section where CANNOT_USE_ITEM line was
     }
     const parsed = parseNamePlate(sections[0])
-    if (!parsed.isOk()) return parsed
+    if (!parsed.isOk()) {
+      logDiagnostic('warn', '[Parser] Could not parse item header', {
+        game: options.game ?? 'poe1',
+        reason: parsed.error,
+        header: sections[0].slice(0, 4)
+      })
+      return parsed
+    }
 
     sections.shift()
     parsed.value.rawText = clipboard
+    parsed.value.allowUnknownUniqueBase = options.allowUnknownUniqueBase
 
     // each section can be parsed at most by one parser
     for (const parser of parsers) {
       if (typeof parser === 'object') {
         const error = parser.virtual(parsed.value)
-        if (error) return error
+        if (error) {
+          logDiagnostic('warn', '[Parser] Virtual parser rejected item', {
+            game: options.game ?? 'poe1',
+            item: parsed.value.name,
+            reason: error.isErr() ? error.error : undefined
+          })
+          return error
+        }
         continue
       }
 
@@ -129,9 +158,16 @@ export function parseClipboard (clipboard: string): Result<ParsedItem, string> {
         }
       }
     }
+    delete parsed.value.allowUnknownUniqueBase
     return Object.freeze(parsed)
   } catch (e) {
-    console.log(e)
+    logDiagnostic('error', '[Parser] Unexpected error while parsing item', {
+      game: options.game ?? 'poe1',
+      error: e instanceof Error
+        ? { name: e.name, message: e.message, stack: e.stack }
+        : String(e),
+      header: clipboard.split(/\r?\n/).slice(0, 4)
+    })
     return err('item.parse_error')
   }
 }
@@ -204,10 +240,17 @@ function findInDatabase (item: ParserState) {
   }
   if (info[0].unique) {
     const baseTypes = ITEM_BY_TRANSLATED('ITEM', item.baseType!)
-    if (!baseTypes?.length) return err('item.unknown')
-
-    const baseTypeRef = baseTypes[0].refName
-    info = info.filter(info => info.unique!.base === baseTypeRef)
+    if (!baseTypes?.length) {
+      if (!item.allowUnknownUniqueBase) return err('item.unknown')
+    } else {
+      const baseTypeRef = baseTypes[0].refName
+      const matchingInfo = info.filter(info => info.unique!.base === baseTypeRef)
+      if (matchingInfo.length) {
+        info = matchingInfo
+      } else if (!item.allowUnknownUniqueBase) {
+        return err('item.unknown')
+      }
+    }
   }
   item.infoVariants = info
   // choose 1st variant, correct one will be picked at the end of parsing
@@ -236,7 +279,19 @@ export function makeIdentifiedUnique (uniqueInfo: BaseType, unidentified: Parsed
 }
 
 function parseMapTier (item: ParserState) {
-  const execResult = _$.MAP_TIER.exec(item.baseType || item.name)
+  const mapTierLabel = _$.MAP_TIER
+  if (typeof mapTierLabel === 'string') {
+    const tierLine = item.rawText
+      .split(/\r?\n/)
+      .find(line => line.startsWith(mapTierLabel))
+    const tierText = tierLine?.slice(mapTierLabel.length).trim()
+    if (tierText && /^\d+$/.test(tierText)) {
+      item.mapTier = Number(tierText)
+    }
+    return
+  }
+
+  const execResult = mapTierLabel.exec(item.baseType || item.name)
   if (!execResult) return
 
   item.mapTier = Number(execResult[1])
@@ -291,7 +346,7 @@ function parseMap (section: string[], item: ParsedItem) {
       if (!areaInfo) throw new Error('Unknown Area name.')
       item.mapArea = areaInfo[0]
       isParsed = 'SECTION_PARSED'
-    } else if (_$.MAP_COMPLETION_REWARD.test(line)) {
+    } else if (_$.MAP_COMPLETION_REWARD?.test(line)) {
       const rewardName = _$.MAP_COMPLETION_REWARD.exec(line)![1]
       const rewardInfo = ITEM_BY_TRANSLATED('UNIQUE', rewardName)
       if (!rewardInfo) throw new Error('Unknown Unique Item.')
@@ -998,8 +1053,9 @@ function parseSuperior (item: ParserState) {
 function parseFoulborn (item: ParserState) {
   if (item.rarity !== ItemRarity.Unique || item.isUnidentified) return
 
-  if (_$.FOULBORN_NAME.test(item.name)) {
-    item.name = _$.FOULBORN_NAME.exec(item.name)![1]
+  const match = _$.FOULBORN_NAME?.exec(item.name)
+  if (match) {
+    item.name = match[1]
     item.isFoulborn = true
   }
 }
@@ -1007,8 +1063,9 @@ function parseFoulborn (item: ParserState) {
 function parseVestigial (item: ParserState) {
   if (item.rarity !== ItemRarity.Unique || !item.baseType) return
 
-  if (_$.VESTIGIAL_NAME.test(item.baseType)) {
-    item.baseType = _$.VESTIGIAL_NAME.exec(item.baseType)![1]
+  const match = _$.VESTIGIAL_NAME?.exec(item.baseType)
+  if (match) {
+    item.baseType = match[1]
     item.isVestigial = true
   }
 }

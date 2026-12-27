@@ -3,6 +3,27 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { makeIndexFilesPlugin } from './src/assets/vite-plugin-make-indexes'
 
+function logMalformedRequestPath () {
+  return {
+    name: 'log-malformed-request-path',
+    configureServer (server) {
+      server.middlewares.use((req, res, next) => {
+        const requestUrl = req.url ?? '/'
+        try {
+          decodeURI(new URL(requestUrl, 'http://localhost').pathname)
+        } catch {
+          const pathname = requestUrl.split('?', 1)[0]
+          console.error(`[Vite] Malformed request path: ${JSON.stringify(pathname)}`)
+          res.statusCode = 400
+          res.end('Malformed request path')
+          return
+        }
+        next()
+      })
+    }
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   build: {
@@ -20,6 +41,7 @@ export default defineConfig({
         }
       }
     }),
+    logMalformedRequestPath(),
     makeIndexFilesPlugin()
   ],
   resolve: {

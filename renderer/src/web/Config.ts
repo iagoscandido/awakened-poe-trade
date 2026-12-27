@@ -98,6 +98,7 @@ export function poeWebApi () {
 
 export interface Config {
   configVersion: number
+  game: 'poe1' | 'poe2'
   leagueId?: string
   overlayKey: string
   overlayBackground: string
@@ -123,7 +124,8 @@ export interface Config {
 }
 
 export const defaultConfig = (): Config => ({
-  configVersion: 18,
+  configVersion: 21,
+  game: 'poe2',
   overlayKey: 'Shift + Space',
   overlayBackground: 'rgba(129, 139, 149, 0.15)',
   overlayBackgroundClose: true,
@@ -156,7 +158,7 @@ export const defaultConfig = (): Config => ({
   }],
   clientLog: null,
   gameConfig: null,
-  windowTitle: 'Path of Exile',
+  windowTitle: 'Path of Exile 2',
   logKeys: false,
   accountName: '',
   stashScroll: true,
@@ -434,6 +436,29 @@ function upgradeConfig (_config: Config): Config {
     config.useIntlSite = (config.language === 'cmn-Hant' && config.realm === 'pc-ggg')
 
     config.configVersion = 18
+  }
+
+  if (config.configVersion < 19) {
+    config.game = 'poe1'
+
+    config.configVersion = 19
+  }
+
+  if (config.configVersion < 20) {
+    if (config.game === 'poe2' && config.windowTitle === 'Path of Exile') {
+      config.windowTitle = 'Path of Exile 2'
+    }
+
+    config.configVersion = 20
+  }
+
+  if (config.configVersion < 21) {
+    if (config.game === 'poe1' && config.windowTitle === 'Path of Exile') {
+      config.game = 'poe2'
+      config.windowTitle = 'Path of Exile 2'
+    }
+
+    config.configVersion = 21
   }
   /* eslint-enable */
 

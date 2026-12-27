@@ -7,11 +7,13 @@
   "league": "League",
   "realm": "Realm",
   "realm_intl": "International",
+  "game": "Game",
 
   "app": {
     "leagues_loading": "Loading leagues\u2026",
     "leagues_failed": "Failed to load leagues",
     "leagues_failed_help": "Make sure the realm is not under maintenance. Also try clicking on the Browser button, you may need to complete a CAPTCHA there.",
+    "leagues_failed_help_poe2": "Could not load leagues from poe.ninja. Try again later.",
     "leagues_failed_help_alt": "Price check any item, and follow the instructions in the error description there.",
     "thanks_3rd_party": "This tool relies on {0} and {1}, consider supporting them as well",
     "toggle_browser_hint": "Press {0} to switch between browser and game.",
@@ -236,9 +238,11 @@
     "listed_1month": "1 Month Ago",
     "listed_2months": "2 Months Ago",
     "currency_any": "Any Currency",
+    "currency_only_exalted": "Exalted Orbs",
     "currency_only_chaos": "Chaos Orb",
     "currency_only_div": "Divine Orb",
-    "currency_chaos_div": "Both Orbs"
+    "currency_chaos_div": "Both Orbs",
+    "currency_exalted_div": "Ex/Div Orbs"
   },
   "widget": {
     "title": "widget title",
@@ -325,7 +329,16 @@
     "you_have": "You have",
     "stack": "Stack",
     "legacy_bulk_xchg_msg": "This item is available on the Currency Exchange Market",
-    "market_ratio": "Market Ratio"
+    "market_ratio": "Market Ratio",
+    "market_price": "PoE Ninja market data",
+    "unit_price": "Unit price",
+    "stack_value": "Stack value",
+    "highest_volume_pair": "Highest-volume pair",
+    "approximate_conversions": "Approximate",
+    "market_data_loading": "Loading market summary...",
+    "market_data_unavailable": "Market summary unavailable",
+    "show_more_listings": "Show more",
+    "show_fewer_listings": "Show fewer"
   },
   "settings": {
     "title": "Settings - Awakened PoE Trade",
@@ -356,7 +369,11 @@
     "restore_clipboard" :"Restore clipboard",
     "show_overlay_ready" :"Show a notification when the Overlay detects a PoE window",
     "debug_hotkeys": "Record all key presses",
-    "use_intl_site": "Force the English version of the site"
+    "debug_copy_logs": "Copy logs",
+    "debug_copy_success": "Logs copied",
+    "debug_copy_failed": "Could not copy logs",
+    "use_intl_site": "Force the English version of the site",
+    "poe2_support_in_progress": "PoE 2 support is experimental. Set the game window title below to match PoE 2."
   },
   "price_check": {
     "name": "Price check",

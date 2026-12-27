@@ -8,6 +8,8 @@ export let CLIENT_STRINGS: TranslationDict
 export let CLIENT_STRINGS_REF: TranslationDict
 export let APP_PATRONS: Patrons
 
+export type DataGame = 'poe1' | 'poe2'
+
 export let ITEM_BY_TRANSLATED: (ns: BaseType['namespace'], name: string) => BaseType[] | undefined = () => undefined
 export let ITEM_BY_REF: (ns: BaseType['namespace'], name: string) => BaseType[] | undefined = () => undefined
 export let ITEMS_ITERATOR: (includes: string, andIncludes?: string[]) => Generator<BaseType> = function * () {}
@@ -74,11 +76,17 @@ function itemNamesFromLines (items: Generator<BaseType>) {
   }
 }
 
-async function loadItems (language: string) {
-  const ndjson = await (await fetch(`${import.meta.env.BASE_URL}data/${language}/items.ndjson`)).text()
+function gameDataPath (game: DataGame, language: string) {
+  const gamePath = game === 'poe2' ? 'poe2/' : ''
+  return `${import.meta.env.BASE_URL}data/${gamePath}${language}`
+}
+
+async function loadItems (language: string, game: DataGame) {
+  const dataPath = gameDataPath(game, language)
+  const ndjson = await (await fetch(`${dataPath}/items.ndjson`)).text()
   const INDEX_WIDTH = 2
-  const indexNames = new Uint32Array(await (await fetch(`${import.meta.env.BASE_URL}data/${language}/items-name.index.bin`)).arrayBuffer())
-  const indexRefNames = new Uint32Array(await (await fetch(`${import.meta.env.BASE_URL}data/${language}/items-ref.index.bin`)).arrayBuffer())
+  const indexNames = new Uint32Array(await (await fetch(`${dataPath}/items-name.index.bin`)).arrayBuffer())
+  const indexRefNames = new Uint32Array(await (await fetch(`${dataPath}/items-ref.index.bin`)).arrayBuffer())
 
   function commonFind (index: Uint32Array, prop: 'name' | 'refName') {
     return function (ns: BaseType['namespace'], name: string): BaseType[] | undefined {
@@ -106,11 +114,12 @@ async function loadItems (language: string) {
   REPLICA_UNIQUE_NAMES = itemNamesFromLines(ITEMS_ITERATOR('refName":"Replica'))
 }
 
-async function loadStats (language: string) {
-  const ndjson = await (await fetch(`${import.meta.env.BASE_URL}data/${language}/stats.ndjson`)).text()
+async function loadStats (language: string, game: DataGame) {
+  const dataPath = gameDataPath(game, language)
+  const ndjson = await (await fetch(`${dataPath}/stats.ndjson`)).text()
   const INDEX_WIDTH = 2
-  const indexRef = new Uint32Array(await (await fetch(`${import.meta.env.BASE_URL}data/${language}/stats-ref.index.bin`)).arrayBuffer())
-  const indexMatcher = new Uint32Array(await (await fetch(`${import.meta.env.BASE_URL}data/${language}/stats-matcher.index.bin`)).arrayBuffer())
+  const indexRef = new Uint32Array(await (await fetch(`${dataPath}/stats-ref.index.bin`)).arrayBuffer())
+  const indexMatcher = new Uint32Array(await (await fetch(`${dataPath}/stats-matcher.index.bin`)).arrayBuffer())
 
   STAT_BY_REF_V2 = function (ref: string) {
     let start = dataBinarySearch(indexRef, Number(fnv1a(ref, { size: 32 })), 0, INDEX_WIDTH)
@@ -189,35 +198,50 @@ export function stat (text: string) {
   return text
 }
 
-export async function init (lang: string) {
-  CLIENT_STRINGS_REF = (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/en/client_strings.js`)).default
+export async function init (lang: string, game: DataGame = 'poe1') {
   ITEM_DROP = await (await fetch(`${import.meta.env.BASE_URL}data/item-drop.json`)).json()
   APP_PATRONS = await (await fetch(`${import.meta.env.BASE_URL}data/patrons.json`)).json()
 
-  await loadForLang(lang)
+  await loadForLang(lang, game)
 
-  for (const text of DELAYED_STAT_VALIDATION) {
-    const statOrGroup = STAT_BY_REF_V2(text)
-    if (!statOrGroup) {
-      throw new Error(`Cannot find stat: ${text}`)
-    }
-    if (
-      'stats' in statOrGroup &&
-      // other languages are allowed to have unrelated stats grouped with our `ref`
-      lang === 'en' &&
-      statOrGroup.stats.some(stat => stat.ref !== text)
-    ) {
-      // TODO implement `StatCheck` if this causes error later.
-      // This check cannot be delegated to ndjson creation time because only
-      // a subset of groups need to adhere to it (that are seen in `stat()`).
-      throw new Error(`Some stats have different ref text: ${text}`)
+  if (game === 'poe1') {
+    for (const text of DELAYED_STAT_VALIDATION) {
+      const statOrGroup = STAT_BY_REF_V2(text)
+      if (!statOrGroup) {
+        throw new Error(`Cannot find stat: ${text}`)
+      }
+      if (
+        'stats' in statOrGroup &&
+        // other languages are allowed to have unrelated stats grouped with our `ref`
+        lang === 'en' &&
+        statOrGroup.stats.some(stat => stat.ref !== text)
+      ) {
+        // TODO implement `StatCheck` if this causes error later.
+        // This check cannot be delegated to ndjson creation time because only
+        // a subset of groups need to adhere to it (that are seen in `stat()`).
+        throw new Error(`Some stats have different ref text: ${text}`)
+      }
     }
   }
   DELAYED_STAT_VALIDATION.clear()
 }
 
-export async function loadForLang (lang: string) {
-  CLIENT_STRINGS = (await import(/* @vite-ignore */`${import.meta.env.BASE_URL}data/${lang}/client_strings.js`)).default
-  await loadItems(lang)
-  await loadStats(lang)
+export async function loadForLang (lang: string, game: DataGame = 'poe1') {
+  const gamePath = game === 'poe2' ? 'poe2/' : ''
+  const dataBasePath = `${import.meta.env.BASE_URL}data/${gamePath}`
+  console.info('[Data] Loading game data', JSON.stringify({ game, language: lang }))
+  try {
+    CLIENT_STRINGS_REF = (await import(/* @vite-ignore */`${dataBasePath}en/client_strings.js`)).default
+    CLIENT_STRINGS = (await import(/* @vite-ignore */`${dataBasePath}${lang}/client_strings.js`)).default
+    await loadItems(lang, game)
+    await loadStats(lang, game)
+    console.info('[Data] Game data ready', JSON.stringify({ game, language: lang }))
+  } catch (error) {
+    console.error('[Data] Failed to load game data', JSON.stringify({
+      game,
+      language: lang,
+      error: error instanceof Error ? { name: error.name, message: error.message } : String(error)
+    }))
+    throw error
+  }
 }

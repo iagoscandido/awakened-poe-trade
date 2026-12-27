@@ -36,6 +36,7 @@ import { useI18n } from 'vue-i18n'
 import { Host } from '@/web/background/IPC'
 import { Widget, WidgetManager } from './interfaces'
 import { registry } from './widget-registry.js'
+import { computeWidgetVisibility } from './widget-visibility'
 import { AppConfig, saveConfig, pushHostConfig } from '@/web/Config'
 import LoadingAnimation from './LoadingAnimation.vue'
 // ---
@@ -93,10 +94,21 @@ export default defineComponent({
     Host.onEvent('MAIN->OVERLAY::focus-change', (state) => {
       active.value = state.overlay
       gameFocused.value = state.game
+      Host.log('info', `[Overlay] Focus state ${JSON.stringify({
+        game: state.game,
+        overlay: state.overlay,
+        usingHotkey: state.usingHotkey
+      })}`)
 
       if (active.value === false) {
         for (const w of widgets.value) {
           if (w.wmFlags.includes('hide-on-blur')) {
+            if (w.wmType === 'price-check' && w.wmWants === 'show') {
+              Host.log('info', `[Overlay] Price-check widget hidden by focus change ${JSON.stringify({
+                game: state.game,
+                overlay: state.overlay
+              })}`)
+            }
             hide(w.wmId)
           }
         }
@@ -110,6 +122,9 @@ export default defineComponent({
     })
     Host.onEvent('MAIN->OVERLAY::visibility', (e) => {
       hideUI.value = !e.isVisible
+      Host.log('info', `[Overlay] UI visibility changed ${JSON.stringify({
+        visible: e.isVisible
+      })}`)
     })
 
     Host.onEvent('MAIN->CLIENT::game-log', (e) => {
@@ -193,21 +208,20 @@ export default defineComponent({
       })
     }
 
-    const visibilityState = computed(() => {
-      let showExclusive = AppConfig().widgets
-        .find(w => w.wmZorder === 'exclusive' && w.wmWants === 'show')
-      if (!active.value && showExclusive && showExclusive.wmFlags.includes('invisible-on-blur')) {
-        showExclusive = undefined
-      }
+    const visibilityState = computed(() =>
+      computeWidgetVisibility(widgets.value, active.value, hideUI.value)
+    )
 
-      return AppConfig().widgets.map(w => ({
-        wmId: w.wmId,
-        isVisible:
-          hideUI.value ? (active.value && w.wmWants === 'show' && w.wmFlags.includes('ignore-ui-visibility'))
-            : !active.value && w.wmFlags.includes('invisible-on-blur') ? false
-                : showExclusive ? w === showExclusive
-                  : w.wmWants === 'show'
-      }))
+    watch(() => {
+      const priceCheckWidget = widgets.value.find(widget => widget.wmType === 'price-check')
+      if (!priceCheckWidget) return undefined
+
+      return visibilityState.value.find(state => state.wmId === priceCheckWidget.wmId)?.isVisible
+    }, (visible, wasVisible) => {
+      if (visible === undefined || visible === wasVisible) return
+      Host.log('info', `[Overlay] Price-check widget visibility changed ${JSON.stringify({
+        visible
+      })}`)
     })
 
     const topmostWidget = computed<Widget>(() => {

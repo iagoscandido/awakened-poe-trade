@@ -5,6 +5,8 @@ import { RateLimiter } from './RateLimiter'
 import { ItemFilters } from '../filters/interfaces'
 import { ParsedItem } from '@/parser'
 import { Cache } from './Cache'
+import { tradeApiPath } from './trade-api-paths'
+import { AppConfig } from '@/web/Config'
 
 interface TradeRequest {
   engine: 'new'
@@ -57,7 +59,8 @@ export interface PricingResult {
 const cache = new Cache()
 
 async function requestTradeResultList (body: TradeRequest, leagueId: string): Promise<SearchResult> {
-  let data = cache.get<SearchResult>([body, leagueId])
+  const game = AppConfig().game
+  let data = cache.get<SearchResult>([game, body, leagueId])
 
   if (!data) {
     preventQueueCreation([
@@ -66,7 +69,7 @@ async function requestTradeResultList (body: TradeRequest, leagueId: string): Pr
 
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.EXCHANGE)
 
-    const response = await Host.proxy(`${getTradeEndpoint()}/api/trade/exchange/${leagueId}`, {
+    const response = await Host.proxy(`${getTradeEndpoint()}${tradeApiPath(game, 'exchange')}/${leagueId}`, {
       method: 'POST',
       headers: {
         'Accept': 'application/json',
@@ -83,7 +86,17 @@ async function requestTradeResultList (body: TradeRequest, leagueId: string): Pr
       data = _data
     }
 
-    cache.set<SearchResult>([body, leagueId], data, Cache.deriveTtl(...RATE_LIMIT_RULES.EXCHANGE))
+    cache.set<SearchResult>([game, body, leagueId], data, Cache.deriveTtl(...RATE_LIMIT_RULES.EXCHANGE))
+  }
+
+  if (game === 'poe2') {
+    Host.log('info', `[Trade] PoE 2 exchange search ${JSON.stringify({
+      league: leagueId,
+      have: body.query.have,
+      want: body.query.want,
+      total: data.total,
+      returned: Object.keys(data.result).length
+    })}`)
   }
 
   return data

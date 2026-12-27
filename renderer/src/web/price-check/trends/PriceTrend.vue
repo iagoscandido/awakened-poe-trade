@@ -53,7 +53,7 @@
   <div v-else-if="showFallback" class="flex items-center pb-4" style="min-height: 3rem;">
     <item-quick-price class="flex-1 text-base justify-center"
       currency-text
-      :item-img="item.info.icon"
+      :item-img="fallbackItemIcon"
       :item-base="item.uniqueBase ?? item.info" />
   </div>
 </template>
@@ -68,6 +68,8 @@ import VueApexcharts from 'vue3-apexcharts'
 import { ParsedItem } from '@/parser'
 import { artificialSlowdown } from '../trade/artificial-slowdown'
 import { ItemFilters } from '../filters/interfaces'
+import { AppConfig } from '@/web/Config'
+import { currencyItemIconForGame } from '@/web/currency-assets'
 
 const slowdown = artificialSlowdown(800)
 
@@ -127,6 +129,11 @@ export default defineComponent({
           item.info.refName !== 'Viscera' // no icons
         )
       }),
+      fallbackItemIcon: computed(() => currencyItemIconForGame(
+        AppConfig().game,
+        props.item.info.refName,
+        props.item.info.icon
+      )),
       slowdown
     }
   }

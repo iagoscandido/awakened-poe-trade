@@ -297,7 +297,16 @@
     "getting_price_from": "from poe.ninja \u2026",
     "you_have": "가진 갯수",
     "stack": "스택",
-    "market_ratio": "시장 비율"
+    "market_ratio": "시장 비율",
+    "market_price": "PoE Ninja 시세 요약",
+    "unit_price": "개당 가격",
+    "stack_value": "스택 가격",
+    "highest_volume_pair": "거래량이 가장 많은 화폐",
+    "approximate_conversions": "환산 가격",
+    "market_data_loading": "시세 요약 불러오는 중...",
+    "market_data_unavailable": "시세 요약을 사용할 수 없습니다",
+    "show_more_listings": "더 보기",
+    "show_fewer_listings": "접기"
   },
   "settings": {
     "title": "세팅 - Awakened PoE Trade",
@@ -327,7 +336,10 @@
     "poe_cfg_file": "PoE config file",
     "restore_clipboard": "Restore clipboard",
     "show_overlay_ready": "Show a notification when the Overlay detects a PoE window",
-    "debug_hotkeys": "모든 키 스트로크 기록"
+    "debug_hotkeys": "모든 키 스트로크 기록",
+    "debug_copy_logs": "로그 복사",
+    "debug_copy_success": "로그가 복사되었습니다",
+    "debug_copy_failed": "로그를 복사하지 못했습니다"
   },
   "price_check": {
     "name": "Price check",

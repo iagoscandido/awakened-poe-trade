@@ -71,6 +71,7 @@ export type IpcEvent =
   IpcUpdaterState |
   IpcGameLog |
   IpcClientIsActive |
+  IpcClientDebugLog |
   IpcLogEntry |
   IpcHostConfig |
   IpcWidgetAction |
@@ -118,6 +119,12 @@ type IpcHostConfig =
 type IpcClientIsActive =
   Event<'CLIENT->MAIN::used-recently', {
     isOverlay: boolean
+  }>
+
+type IpcClientDebugLog =
+  Event<'CLIENT->MAIN::debug-log', {
+    level: 'info' | 'warn' | 'error'
+    message: string
   }>
 
 type IpcSaveConfig =

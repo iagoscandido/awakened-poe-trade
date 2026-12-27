@@ -1,7 +1,16 @@
 import { shallowRef, watch, readonly } from 'vue'
 import { createGlobalState } from '@vueuse/core'
 import { Host } from '@/web/background/IPC'
+import { AppConfig } from '@/web/Config'
 import { useLeagues } from './Leagues'
+import { stableCurrencyForGame } from '@/web/currency-assets'
+import type { CurrencyCode } from '@/web/currency-assets'
+import type { ParsedItem } from '@/parser'
+import {
+  createPoeNinjaMarketSummary,
+  getPoeNinjaExchangeType
+} from './poe-ninja-exchange'
+import type { PoeNinjaExchangeOverview, PoeNinjaExchangeType } from './poe-ninja-exchange'
 
 interface NinjaDenseInfo {
   chaos: number
@@ -24,7 +33,7 @@ interface DbQuery {
 export interface CurrencyValue {
   min: number
   max: number
-  currency: 'chaos' | 'div'
+  currency: CurrencyCode
 }
 
 export const usePoeninja = createGlobalState(() => {
@@ -33,37 +42,193 @@ export const usePoeninja = createGlobalState(() => {
   const xchgRate = shallowRef<number | undefined>(undefined)
 
   const isLoading = shallowRef(false)
+  const exchangeOverviewCache = new Map<string, {
+    overview: PoeNinjaExchangeOverview
+    fetchedAt: number
+  }>()
+  const exchangeOverviewRequests = new Map<string, Promise<PoeNinjaExchangeOverview>>()
   let PRICES_DB: PriceDatabase = []
   let lastUpdateTime = 0
   let downloadController: AbortController | undefined
   let lastInterestTime = 0
+  let stopWatchingGame: (() => void) | undefined
+
+  function exchangeOverviewKey (game: 'poe1' | 'poe2', leagueId: string, type: PoeNinjaExchangeType): string {
+    return `${game}:${leagueId}:${type}`
+  }
+
+  async function loadExchangeOverview (
+    game: 'poe1' | 'poe2',
+    leagueId: string,
+    type: PoeNinjaExchangeType
+  ): Promise<PoeNinjaExchangeOverview> {
+    const key = exchangeOverviewKey(game, leagueId, type)
+    const cached = exchangeOverviewCache.get(key)
+    if (cached && Date.now() - cached.fetchedAt < UPDATE_INTERVAL_MS) {
+      return cached.overview
+    }
+
+    const inFlight = exchangeOverviewRequests.get(key)
+    if (inFlight) return await inFlight
+
+    const request = (async () => {
+      const path = `${game}/api/economy/exchange/current/overview?league=${encodeURIComponent(leagueId)}&type=${encodeURIComponent(type)}`
+      const response = await Host.proxy(`poe.ninja/${path}`)
+      if (!response.ok) {
+        throw new Error(`poe.ninja exchange overview returned HTTP ${response.status}`)
+      }
+
+      const data: unknown = await response.json()
+      if (!isPoeNinjaExchangeOverview(data)) {
+        throw new Error('Unexpected poe.ninja exchange overview format')
+      }
+
+      exchangeOverviewCache.set(key, { overview: data, fetchedAt: Date.now() })
+      return data
+    })()
+    exchangeOverviewRequests.set(key, request)
+
+    try {
+      return await request
+    } finally {
+      if (exchangeOverviewRequests.get(key) === request) {
+        exchangeOverviewRequests.delete(key)
+      }
+    }
+  }
+
+  async function loadMarketSummary (item: ParsedItem, leagueId: string) {
+    ensureGameWatcher()
+
+    const game = AppConfig().game
+    const league = leagues.selected.value
+    if (
+      !league ||
+      league.id !== leagueId ||
+      !league.isPopular ||
+      (game === 'poe1' && league.realm !== 'pc-ggg')
+    ) return undefined
+
+    const type = getPoeNinjaExchangeType(game, item.info, item.category)
+    if (!type) return undefined
+
+    const overview = await loadExchangeOverview(game, leagueId, type)
+    if (AppConfig().game !== game || leagues.selected.value?.id !== leagueId) return undefined
+
+    return createPoeNinjaMarketSummary(
+      overview,
+      game,
+      item.info,
+      item.category,
+      item.stackSize?.value
+    )
+  }
+
+  function ensureGameWatcher () {
+    if (stopWatchingGame) return
+
+    stopWatchingGame = watch(() => AppConfig().game, () => {
+      downloadController?.abort()
+      lastUpdateTime = 0
+      xchgRate.value = undefined
+      PRICES_DB = []
+      exchangeOverviewCache.clear()
+      exchangeOverviewRequests.clear()
+    })
+  }
 
   async function load (force: boolean = false) {
+    ensureGameWatcher()
+
+    const game = AppConfig().game
     const league = leagues.selected.value
-    if (!league || !league.isPopular || league.realm !== 'pc-ggg') return
+    if (
+      !league ||
+      !league.isPopular ||
+      (game === 'poe1' && league.realm !== 'pc-ggg')
+    ) return
 
     if (!force && (
       (Date.now() - lastUpdateTime) < UPDATE_INTERVAL_MS ||
       (Date.now() - lastInterestTime) > INTEREST_SPAN_MS
     )) return
-    if (downloadController) downloadController.abort()
+    if (downloadController) {
+      downloadController.abort()
+    }
 
+    const controller = new AbortController()
+    downloadController = controller
     try {
       isLoading.value = true
-      downloadController = new AbortController()
-      const response = await Host.proxy(`poe.ninja/poe1/api/economy/current/dense/overviews?league=${league.id}&language=en`, {
-        signal: downloadController.signal
-      })
-      const jsonBlob = await response.text()
+      if (
+        controller.signal.aborted ||
+        downloadController !== controller ||
+        AppConfig().game !== game ||
+        leagues.selected.value?.id !== league.id
+      ) return
 
-      PRICES_DB = splitJsonBlob(jsonBlob)
-      const divine = findPriceByQuery({ ns: 'ITEM', name: 'Divine Orb', variant: undefined })
-      if (divine && divine.chaos >= 30) {
-        xchgRate.value = divine.chaos
+      if (game === 'poe2') {
+        const overview = await loadExchangeOverview(game, league.id, 'Currency')
+        if (
+          controller.signal.aborted ||
+          downloadController !== controller ||
+          AppConfig().game !== game ||
+          leagues.selected.value?.id !== league.id ||
+          !overview?.core?.rates ||
+          !Array.isArray(overview.lines) ||
+          !Array.isArray(overview.items) ||
+          overview.core.primary !== 'divine' ||
+          overview.core.secondary !== 'chaos' ||
+          !Number.isFinite(overview.core.rates.chaos) ||
+          overview.core.rates.chaos <= 0
+        ) {
+          throw new Error('Unexpected poe.ninja PoE 2 currency rate format')
+        }
+
+        const exaltedOrbId = overview.items.find(item => item.name === 'Exalted Orb')?.id
+        const exaltedOrbValue = overview.lines.find(line => line.id === exaltedOrbId)?.primaryValue
+        if (!exaltedOrbId || typeof exaltedOrbValue !== 'number' ||
+          !Number.isFinite(exaltedOrbValue) || exaltedOrbValue <= 0) {
+          throw new Error('PoE 2 Exalted Orb rate is missing from poe.ninja')
+        }
+
+        xchgRate.value = exaltedOrbValue * overview.core.rates.chaos
+      } else {
+        const response = await Host.proxy(`poe.ninja/poe1/api/economy/current/dense/overviews?league=${encodeURIComponent(league.id)}&language=en`, {
+          signal: controller.signal
+        })
+        const jsonBlob = await response.text()
+        if (
+          controller.signal.aborted ||
+          downloadController !== controller ||
+          AppConfig().game !== game ||
+          leagues.selected.value?.id !== league.id
+        ) return
+
+        PRICES_DB = splitJsonBlob(jsonBlob)
+        const divine = findPriceByQuery({ ns: 'ITEM', name: 'Divine Orb', variant: undefined })
+        if (divine && divine.chaos >= 30) {
+          xchgRate.value = divine.chaos
+        }
       }
       lastUpdateTime = Date.now()
+    } catch (e) {
+      if (
+        controller.signal.aborted ||
+        downloadController !== controller ||
+        AppConfig().game !== game ||
+        leagues.selected.value?.id !== league.id
+      ) return
+      if (game === 'poe2') {
+        console.error('Failed to load PoE 2 currency exchange rate', e)
+      } else {
+        throw e
+      }
     } finally {
-      isLoading.value = false
+      if (downloadController === controller) {
+        downloadController = undefined
+        isLoading.value = false
+      }
     }
   }
 
@@ -88,6 +253,8 @@ export const usePoeninja = createGlobalState(() => {
   }
 
   function findPriceByQuery (query: DbQuery) {
+    if (AppConfig().game !== 'poe1') return null
+
     // NOTE: order of keys is important
     const searchString = JSON.stringify({
       name: query.name,
@@ -113,17 +280,18 @@ export const usePoeninja = createGlobalState(() => {
   }
 
   function autoCurrency (value: number | [number, number]): CurrencyValue {
+    const stableCurrency = stableCurrencyForGame(AppConfig().game)
     if (Array.isArray(value)) {
       if (value[1] > (xchgRate.value || 9999)) {
-        return { min: chaosToStable(value[0]), max: chaosToStable(value[1]), currency: 'div' }
+        return { min: chaosToStable(value[0]), max: chaosToStable(value[1]), currency: stableCurrency }
       }
       return { min: value[0], max: value[1], currency: 'chaos' }
     }
     if (value > ((xchgRate.value || 9999) * 0.94)) {
       if (value < ((xchgRate.value || 9999) * 1.06)) {
-        return { min: 1, max: 1, currency: 'div' }
+        return { min: 1, max: 1, currency: stableCurrency }
       } else {
-        return { min: chaosToStable(value), max: chaosToStable(value), currency: 'div' }
+        return { min: chaosToStable(value), max: chaosToStable(value), currency: stableCurrency }
       }
     }
     return { min: value, max: value, currency: 'chaos' }
@@ -138,19 +306,40 @@ export const usePoeninja = createGlobalState(() => {
   }, RETRY_INTERVAL_MS)
 
   watch(leagues.selectedId, () => {
+    lastUpdateTime = 0
     xchgRate.value = undefined
     PRICES_DB = []
+    exchangeOverviewCache.clear()
+    exchangeOverviewRequests.clear()
     load(true)
   })
 
   return {
     xchgRate: readonly(xchgRate),
     findPriceByQuery,
+    loadMarketSummary,
     autoCurrency,
     queuePricesFetch,
-    initialLoading: () => isLoading.value && !PRICES_DB.length
+    initialLoading: () => isLoading.value && !PRICES_DB.length && !xchgRate.value
   }
 })
+
+function isPoeNinjaExchangeOverview (value: unknown): value is PoeNinjaExchangeOverview {
+  if (typeof value !== 'object' || value === null) return false
+
+  const overview = value as {
+    core?: { primary?: unknown, rates?: unknown }
+    items?: unknown
+    lines?: unknown
+  }
+  return (
+    typeof overview.core?.primary === 'string' &&
+    typeof overview.core.rates === 'object' &&
+    overview.core.rates !== null &&
+    Array.isArray(overview.items) &&
+    Array.isArray(overview.lines)
+  )
+}
 
 function denseInfoToDetailsId (info: NinjaDenseInfo): string {
   return ((info.variant) ? `${info.name}, ${info.variant}` : info.name)

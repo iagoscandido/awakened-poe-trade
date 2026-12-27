@@ -15,8 +15,7 @@
       <span v-else-if="price" :class="{ [$style.golden]: isValuable }">&nbsp;{{ price.currency }}</span>
     </div>
     <div class="w-8 h-8 flex items-center justify-center shrink-0" v-if="!currencyText">
-      <img v-if="isValuable" src="/images/divine.png" class="max-w-full max-h-full">
-      <img v-else src="/images/chaos.png" class="max-w-full max-h-full">
+      <img :src="currencyIcon" class="max-w-full max-h-full">
     </div>
   </div>
 </template>
@@ -25,11 +24,14 @@
 import { defineComponent, computed, PropType } from 'vue'
 import { displayRounding } from '../background/Prices'
 import { BaseType } from '@/assets/data'
+import { AppConfig } from '@/web/Config'
+import { currencyIconForGame } from '@/web/currency-assets'
+import type { CurrencyCode } from '@/web/currency-assets'
 
 export default defineComponent({
   props: {
     price: {
-      type: Object as PropType<{ min: number, max: number, currency: 'div' | 'chaos' }>,
+      type: Object as PropType<{ min: number, max: number, currency: CurrencyCode }>,
       default: undefined
     },
     approx: {
@@ -77,7 +79,14 @@ export default defineComponent({
       maxText,
       imgSize,
       isRange: computed(() => { return minText.value !== maxText.value }),
-      isValuable: computed(() => { return props.price?.currency === 'div' })
+      isValuable: computed(() => {
+        const primaryCurrency = AppConfig().game === 'poe2' ? 'exalted' : 'div'
+        return props.price?.currency === primaryCurrency
+      }),
+      currencyIcon: computed(() => currencyIconForGame(
+        AppConfig().game,
+        props.price?.currency ?? 'chaos'
+      ))
     }
   }
 })

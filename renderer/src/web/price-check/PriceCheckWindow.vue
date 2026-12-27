@@ -8,7 +8,13 @@
     <div v-if="!isBrowserShown" class="layout-column shrink-0"
       style="width: var(--game-panel);">
     </div>
-    <div id="price-window" class="layout-column shrink-0 text-gray-200 pointer-events-auto" style="width: 28.75rem;">
+    <div id="price-window" ref="priceWindowEl" class="layout-column shrink-0 text-gray-200 pointer-events-auto"
+      :style="{
+        width: '28.75rem',
+        height: isBrowserShown ? '100%' : 'auto',
+        maxHeight: isBrowserShown ? 'none' : 'calc(100vh - 0.5rem)',
+        alignSelf: isBrowserShown ? 'stretch' : 'flex-start'
+      }">
       <AppTitleBar @close="closePriceCheck" @click="openLeagueSelection" :title="title">
         <ui-popover v-if="stableOrbCost" trigger="click" boundary="#price-window">
           <template #target>
@@ -17,17 +23,22 @@
           <template #content>
             <item-quick-price class="text-base"
               :price="{ min: stableOrbCost, max: stableOrbCost, currency: 'chaos' }"
-              item-img="/images/divine.png"
+              :item-img="stableOrbIcon"
             />
             <div v-for="i in 9" :key="i">
-              <div class="pl-1">{{ i / 10 }} div ⇒ {{ Math.round(stableOrbCost * i / 10) }} c</div>
+              <div class="pl-1">{{ i / 10 }} {{ stableOrbAbbreviation }} ⇒ {{ Math.round(stableOrbCost * i / 10) }} c</div>
             </div>
           </template>
         </ui-popover>
         <i v-else-if="xchgRateLoading()" class="fas fa-dna fa-spin px-2" />
         <div v-else class="w-8" />
       </AppTitleBar>
-      <div class="grow layout-column min-h-0 bg-gray-800">
+      <div class="layout-column min-h-0 bg-gray-800"
+        :style="{
+          height: 'auto',
+          flex: isBrowserShown ? '1 1 0%' : '0 1 auto',
+          overflowY: isBrowserShown ? 'hidden' : 'auto'
+        }">
         <background-info />
         <check-position-circle v-if="showCheckPos"
           :position="checkPosition" style="z-index: -1;" />
@@ -41,7 +52,8 @@
         <template v-else-if="item?.isOk()">
           <unidentified-resolver :item="item.value" @identify="handleIdentification($event)" />
           <checked-item v-if="isLeagueSelected"
-            :item="item.value" :advanced-check="advancedCheck" />
+            :item="item.value" :advanced-check="advancedCheck"
+            style="height: auto; flex: 0 1 auto;" />
         </template>
         <div v-if="isBrowserShown" class="bg-gray-900 px-6 py-2 truncate">
           <i18n-t keypath="app.toggle_browser_hint" tag="div">
@@ -58,7 +70,7 @@
         'flex-row': clickPosition === 'stash',
         'flex-row-reverse': clickPosition === 'inventory'
       }">
-        <related-items v-if="item?.isOk()" class="pointer-events-auto"
+        <related-items v-if="!isPoe2 && item?.isOk()" class="pointer-events-auto"
           :item="item.value" :click-position="clickPosition" />
         <rate-limiter-state class="pointer-events-auto" />
       </div>
@@ -67,7 +79,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, inject, PropType, shallowRef, watch, computed, nextTick, provide } from 'vue'
+import { defineComponent, inject, PropType, shallowRef, watch, computed, nextTick, provide, onMounted, onBeforeUnmount } from 'vue'
 import { Result, ok, err } from 'neverthrow'
 import { useI18n } from 'vue-i18n'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
@@ -86,6 +98,8 @@ import CheckPositionCircle from './CheckPositionCircle.vue'
 import AppTitleBar from '@/web/ui/AppTitlebar.vue'
 import ItemQuickPrice from '@/web/ui/ItemQuickPrice.vue'
 import { PriceCheckWidget, WidgetManager, WidgetSpec } from '../overlay/interfaces'
+import { currencyIconForGame, stableCurrencyForGame } from '@/web/currency-assets'
+import { toScreenArea } from '../overlay/screen-area'
 
 type ParseError = { name: string; message: string; rawText: ParsedItem['rawText'] }
 
@@ -150,38 +164,74 @@ export default defineComponent({
     const item = shallowRef<null | Result<ParsedItem, ParseError>>(null)
     const advancedCheck = shallowRef(false)
     const checkPosition = shallowRef({ x: 1, y: 1 })
+    const priceWindowEl = shallowRef<HTMLElement | null>(null)
+    const trackAreaEnabled = shallowRef(false)
+    let resizeObserver: ResizeObserver | undefined
+    let lastTrackedArea = ''
+
+    function trackPriceWindowArea (force: boolean = false) {
+      if (!trackAreaEnabled.value || !Host.isElectron || !priceWindowEl.value) return
+
+      const rect = priceWindowEl.value.getBoundingClientRect()
+      const area = toScreenArea(
+        { x: window.screenX, y: window.screenY },
+        rect
+      )
+      const state = JSON.stringify({
+        holdKey: props.config.hotkeyHold,
+        from: checkPosition.value,
+        area,
+        dpr: window.devicePixelRatio
+      })
+      if (!force && state === lastTrackedArea) return
+
+      lastTrackedArea = state
+      MainProcess.sendEvent({
+        name: 'OVERLAY->MAIN::track-area',
+        payload: {
+          holdKey: props.config.hotkeyHold,
+          closeThreshold: 2.5 * AppConfig().fontSize,
+          from: checkPosition.value,
+          area,
+          dpr: window.devicePixelRatio
+        }
+      })
+    }
+
+    onMounted(() => {
+      if (!priceWindowEl.value) return
+      resizeObserver = new ResizeObserver(() => trackPriceWindowArea())
+      resizeObserver.observe(priceWindowEl.value)
+    })
+
+    onBeforeUnmount(() => resizeObserver?.disconnect())
 
     MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
       if (e.target !== 'price-check') return
 
-      if (Host.isElectron && !e.focusOverlay) {
-        // everything in CSS pixels
-        const width = 28.75 * AppConfig().fontSize
-        const screenX = ((e.position.x - window.screenX) > window.innerWidth / 2)
-          ? (window.screenX + window.innerWidth) - wm.poePanelWidth.value - width
-          : window.screenX + wm.poePanelWidth.value
-        MainProcess.sendEvent({
-          name: 'OVERLAY->MAIN::track-area',
-          payload: {
-            holdKey: props.config.hotkeyHold,
-            closeThreshold: 2.5 * AppConfig().fontSize,
-            from: e.position,
-            area: {
-              x: screenX,
-              y: window.screenY,
-              width,
-              height: window.innerHeight
-            },
-            dpr: window.devicePixelRatio
-          }
-        })
-      }
+      Host.log('info', `[Overlay] Price-check request received ${JSON.stringify({
+        focusOverlay: e.focusOverlay
+      })}`)
+
+      trackAreaEnabled.value = Host.isElectron && !e.focusOverlay
       closeBrowser()
       wm.show(props.config.wmId)
+      Host.log('info', `[Overlay] Price-check widget show requested ${JSON.stringify({
+        wmId: props.config.wmId
+      })}`)
       checkPosition.value = e.position
+      lastTrackedArea = ''
       advancedCheck.value = e.focusOverlay
+      nextTick(() => trackPriceWindowArea(true))
 
-      item.value = (e.item ? ok(e.item as ParsedItem) : parseClipboard(e.clipboard))
+      const game = AppConfig().game
+      item.value = (e.item
+        ? ok(e.item as ParsedItem)
+        : parseClipboard(e.clipboard, {
+            game,
+            allowUnknownUniqueBase: game === 'poe2',
+            onDiagnostic: (level, message) => Host.log(level, message)
+          }))
         .andThen(item => (
           (item.category === ItemCategory.Sentinel && item.rarity !== ItemRarity.Unique))
           ? err('item.unknown')
@@ -193,7 +243,28 @@ export default defineComponent({
         }))
 
       if (item.value.isOk()) {
+        const parsedItem = item.value.value
+        logPriceCheckDiagnostic('info', '[PriceCheck] Item parsed', {
+          game,
+          item: parsedItem.info.refName,
+          category: parsedItem.category,
+          unknownModifierCount: parsedItem.unknownModifiers.length
+        })
+        if (parsedItem.unknownModifiers.length) {
+          logPriceCheckDiagnostic('warn', '[PriceCheck] Unrecognized modifiers', {
+            game,
+            item: parsedItem.info.refName,
+            modifiers: parsedItem.unknownModifiers.slice(0, 10),
+            additionalCount: Math.max(0, parsedItem.unknownModifiers.length - 10)
+          })
+        }
         queuePricesFetch()
+      } else {
+        logPriceCheckDiagnostic('error', '[PriceCheck] Item parsing failed', {
+          game,
+          reason: item.value.error.name,
+          header: e.clipboard.split(/\r?\n/).slice(0, 4)
+        })
       }
     })
 
@@ -202,12 +273,17 @@ export default defineComponent({
     }
 
     MainProcess.onEvent('MAIN->OVERLAY::hide-exclusive-widget', () => {
+      Host.log('info', '[Overlay] Price-check widget hidden after cursor auto-hide event')
       wm.hide(props.config.wmId)
     })
 
     watch(() => props.config.wmWants, (state) => {
       if (state === 'hide') {
+        trackAreaEnabled.value = false
         closeBrowser()
+        lastTrackedArea = ''
+      } else {
+        nextTick(() => trackPriceWindowArea())
       }
     })
 
@@ -216,6 +292,12 @@ export default defineComponent({
     const stableOrbCost = computed(() => (xchgRate.value) ? Math.round(xchgRate.value) : null)
     const isBrowserShown = computed(() => props.config.wmFlags.includes('has-browser'))
     const overlayKey = computed(() => AppConfig().overlayKey)
+    const isPoe2 = computed(() => AppConfig().game === 'poe2')
+    const stableOrbAbbreviation = computed(() => stableCurrencyForGame(AppConfig().game) === 'exalted' ? 'ex' : 'div')
+    const stableOrbIcon = computed(() => currencyIconForGame(
+      AppConfig().game,
+      stableCurrencyForGame(AppConfig().game)
+    ))
     const showCheckPos = computed(() => wm.active.value && props.config.showCursor)
     const isLeagueSelected = computed(() => Boolean(leagues.selectedId.value))
     const clickPosition = computed(() => {
@@ -281,6 +363,7 @@ export default defineComponent({
       clickPosition,
       isBrowserShown,
       iframeEl,
+      priceWindowEl,
       closePriceCheck,
       title,
       stableOrbCost,
@@ -291,9 +374,22 @@ export default defineComponent({
       advancedCheck,
       handleIdentification,
       overlayKey,
+      isPoe2,
+      stableOrbAbbreviation,
+      stableOrbIcon,
       isLeagueSelected,
       openLeagueSelection
     }
   }
 })
+
+function logPriceCheckDiagnostic (
+  level: 'info' | 'warn' | 'error',
+  label: string,
+  details: Record<string, unknown>
+) {
+  const message = `${label} ${JSON.stringify(details)}`
+  console[level](message)
+  Host.log(level, message)
+}
 </script>

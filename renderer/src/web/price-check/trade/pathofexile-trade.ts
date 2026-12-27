@@ -9,6 +9,8 @@ import { decodeFamilyFromSource as decodeMercenarySupports, SearchMode as MercSe
 import { RateLimiter } from './RateLimiter'
 import { ModifierType } from '@/parser/modifiers'
 import { Cache } from './Cache'
+import { AppConfig } from '@/web/Config'
+import { tradeApiPath } from './trade-api-paths'
 
 export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.Map, 'map'],
@@ -117,6 +119,23 @@ interface TradeRequest {
           category?: {
             option?: string
           }
+          ilvl?: FilterRange
+          quality?: FilterRange
+        }
+      }
+      equipment_filters?: {
+        filters: {
+          aps?: FilterRange
+          ar?: FilterRange
+          block?: FilterRange
+          crit?: FilterRange
+          dps?: FilterRange
+          edps?: FilterRange
+          es?: FilterRange
+          ev?: FilterRange
+          pdps?: FilterRange
+          rune_sockets?: FilterRange
+          spirit?: FilterRange
         }
       }
       socket_filters?: {
@@ -251,6 +270,19 @@ interface FetchResult {
   }
 }
 
+const POE2_CURRENCY_DISPLAY: Record<string, string> = {
+  'greater-orb-of-transmutation': 'G. transmute',
+  'perfect-orb-of-transmutation': 'P. transmute',
+  'greater-orb-of-augmentation': 'G. aug',
+  'perfect-orb-of-augmentation': 'P. aug',
+  'greater-chaos-orb': 'G. chaos',
+  'perfect-chaos-orb': 'P. chaos',
+  'greater-regal-orb': 'G. regal',
+  'perfect-regal-orb': 'P. regal',
+  'greater-exalted-orb': 'G. exalted',
+  'perfect-exalted-orb': 'P. exalted'
+}
+
 export interface PricingResult {
   id: string
   itemLevel?: string
@@ -270,7 +302,12 @@ export interface PricingResult {
   ign: string
 }
 
-export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]) {
+export function createTradeRequest (
+  filters: ItemFilters,
+  stats: FilterOrGroup[],
+  game: 'poe1' | 'poe2' = AppConfig().game
+) {
+  const isPoe2 = game === 'poe2'
   const body: TradeRequest = {
     query: {
       status: {
@@ -371,13 +408,15 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
   }
 
   if (filters.quality && !filters.quality.disabled) {
-    propSet(query.filters, 'misc_filters.filters.quality.min', filters.quality.value)
+    const filterPath = isPoe2 ? 'type_filters.filters.quality' : 'misc_filters.filters.quality'
+    propSet(query.filters, `${filterPath}.min`, filters.quality.value)
   }
 
   if (filters.itemLevel && !filters.itemLevel.disabled) {
-    propSet(query.filters, 'misc_filters.filters.ilvl.min', filters.itemLevel.value)
+    const filterPath = isPoe2 ? 'type_filters.filters.ilvl' : 'misc_filters.filters.ilvl'
+    propSet(query.filters, `${filterPath}.min`, filters.itemLevel.value)
     if (filters.itemLevel.max) {
-      propSet(query.filters, 'misc_filters.filters.ilvl.max', filters.itemLevel.max)
+      propSet(query.filters, `${filterPath}.max`, filters.itemLevel.max)
     }
   }
 
@@ -464,52 +503,56 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
     const input = stat.roll!
     switch (stat.tradeId[0] as InternalTradeId) {
       case 'item.base_percentile':
-        propSet(query.filters, 'armour_filters.filters.base_defence_percentile.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.base_defence_percentile.max', typeof input.max === 'number' ? input.max : undefined)
+        if (!isPoe2) {
+          propSet(query.filters, 'armour_filters.filters.base_defence_percentile.min', typeof input.min === 'number' ? input.min : undefined)
+          propSet(query.filters, 'armour_filters.filters.base_defence_percentile.max', typeof input.max === 'number' ? input.max : undefined)
+        }
         break
       case 'item.memory_strands':
         propSet(query.filters, 'misc_filters.filters.memory_level.min', typeof input.min === 'number' ? input.min : undefined)
         propSet(query.filters, 'misc_filters.filters.memory_level.max', typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.armour':
-        propSet(query.filters, 'armour_filters.filters.ar.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.ar.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'armour'}_filters.filters.ar.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'armour'}_filters.filters.ar.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.evasion_rating':
-        propSet(query.filters, 'armour_filters.filters.ev.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.ev.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'armour'}_filters.filters.ev.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'armour'}_filters.filters.ev.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.energy_shield':
-        propSet(query.filters, 'armour_filters.filters.es.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.es.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'armour'}_filters.filters.es.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'armour'}_filters.filters.es.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.ward':
-        propSet(query.filters, 'armour_filters.filters.ward.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.ward.max', typeof input.max === 'number' ? input.max : undefined)
+        if (!isPoe2) {
+          propSet(query.filters, 'armour_filters.filters.ward.min', typeof input.min === 'number' ? input.min : undefined)
+          propSet(query.filters, 'armour_filters.filters.ward.max', typeof input.max === 'number' ? input.max : undefined)
+        }
         break
       case 'item.block':
-        propSet(query.filters, 'armour_filters.filters.block.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'armour_filters.filters.block.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'armour'}_filters.filters.block.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'armour'}_filters.filters.block.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.total_dps':
-        propSet(query.filters, 'weapon_filters.filters.dps.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.dps.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.dps.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.dps.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.physical_dps':
-        propSet(query.filters, 'weapon_filters.filters.pdps.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.pdps.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.pdps.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.pdps.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.elemental_dps':
-        propSet(query.filters, 'weapon_filters.filters.edps.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.edps.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.edps.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.edps.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.crit':
-        propSet(query.filters, 'weapon_filters.filters.crit.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.crit.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.crit.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.crit.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.aps':
-        propSet(query.filters, 'weapon_filters.filters.aps.min', typeof input.min === 'number' ? input.min : undefined)
-        propSet(query.filters, 'weapon_filters.filters.aps.max', typeof input.max === 'number' ? input.max : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.aps.min`, typeof input.min === 'number' ? input.min : undefined)
+        propSet(query.filters, `${isPoe2 ? 'equipment' : 'weapon'}_filters.filters.aps.max`, typeof input.max === 'number' ? input.max : undefined)
         break
       case 'item.map_item_quantity':
         propSet(query.filters, 'map_filters.filters.map_iiq.min', typeof input.min === 'number' ? input.min : undefined)
@@ -783,7 +826,8 @@ export function createTradeRequest (filters: ItemFilters, stats: FilterOrGroup[]
 const cache = new Cache()
 
 export async function requestTradeResultList (body: TradeRequest, leagueId: string): Promise<SearchResult> {
-  let data = cache.get<SearchResult>([body, leagueId])
+  const game = AppConfig().game
+  let data = cache.get<SearchResult>([game, body, leagueId])
 
   if (!data) {
     preventQueueCreation([
@@ -793,7 +837,7 @@ export async function requestTradeResultList (body: TradeRequest, leagueId: stri
 
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.SEARCH)
 
-    const response = await Host.proxy(`${getTradeEndpoint()}/api/trade/search/${leagueId}`, {
+    const response = await Host.proxy(`${getTradeEndpoint()}${tradeApiPath(game, 'search')}/${leagueId}`, {
       method: 'POST',
       headers: {
         'Accept': 'application/json',
@@ -802,6 +846,10 @@ export async function requestTradeResultList (body: TradeRequest, leagueId: stri
       body: JSON.stringify(body)
     })
     adjustRateLimits(RATE_LIMIT_RULES.SEARCH, response.headers)
+    if (!response.ok) {
+      const details = (await response.text()).slice(0, 500)
+      throw new Error(`Path of Exile Trade returned HTTP ${response.status}${details ? `: ${details}` : ''}`)
+    }
 
     const _data = await response.json() as TradeResponse<SearchResult>
     if (_data.error) {
@@ -810,7 +858,7 @@ export async function requestTradeResultList (body: TradeRequest, leagueId: stri
       data = _data
     }
 
-    cache.set<SearchResult>([body, leagueId], data, Cache.deriveTtl(...RATE_LIMIT_RULES.SEARCH, ...RATE_LIMIT_RULES.FETCH))
+    cache.set<SearchResult>([game, body, leagueId], data, Cache.deriveTtl(...RATE_LIMIT_RULES.SEARCH, ...RATE_LIMIT_RULES.FETCH))
   }
 
   return data
@@ -821,13 +869,18 @@ export async function requestResults (
   resultIds: string[],
   opts: { accountName: string }
 ): Promise<PricingResult[]> {
-  let data = cache.get<FetchResult[]>(resultIds)
+  const game = AppConfig().game
+  let data = cache.get<FetchResult[]>([game, resultIds])
 
   if (!data) {
     await RateLimiter.waitMulti(RATE_LIMIT_RULES.FETCH)
 
-    const response = await Host.proxy(`${getTradeEndpoint()}/api/trade/fetch/${resultIds.join(',')}?query=${queryId}`)
+    const response = await Host.proxy(`${getTradeEndpoint()}${tradeApiPath(game, 'fetch')}/${resultIds.join(',')}?query=${queryId}`)
     adjustRateLimits(RATE_LIMIT_RULES.FETCH, response.headers)
+    if (!response.ok) {
+      const details = (await response.text()).slice(0, 500)
+      throw new Error(`Path of Exile Trade returned HTTP ${response.status}${details ? `: ${details}` : ''}`)
+    }
 
     const _data = await response.json() as TradeResponse<{ result: Array<FetchResult | null> }>
     if (_data.error) {
@@ -836,11 +889,12 @@ export async function requestResults (
       data = _data.result.filter(res => res != null)
     }
 
-    cache.set<FetchResult[]>(resultIds, data, Cache.deriveTtl(...RATE_LIMIT_RULES.SEARCH, ...RATE_LIMIT_RULES.FETCH))
+    cache.set<FetchResult[]>([game, resultIds], data, Cache.deriveTtl(...RATE_LIMIT_RULES.SEARCH, ...RATE_LIMIT_RULES.FETCH))
   }
 
   return data.map(result => {
     const storedExperience = result.item.properties?.find(prop => prop.type === 31)?.values[0][0]
+    const priceCurrency = result.listing.price?.currency ?? 'no price'
     return {
       id: result.id,
       itemLevel: result.item.properties?.find(prop => prop.type === 78)?.values[0][0] ?? String(result.item.ilvl),
@@ -851,7 +905,9 @@ export async function requestResults (
       storedExperience: storedExperience && Math.floor(Number(storedExperience.replaceAll(/\D/g, '')) / 1_000_000).toString(),
       relativeDate: DateTime.fromISO(result.listing.indexed).toRelative({ style: 'short' }) ?? '',
       priceAmount: result.listing.price?.amount ?? 0,
-      priceCurrency: result.listing.price?.currency ?? 'no price',
+      priceCurrency: AppConfig().game === 'poe2'
+        ? POE2_CURRENCY_DISPLAY[priceCurrency] ?? priceCurrency
+        : priceCurrency,
       hasNote: result.item.note != null,
       hasFee: result.listing.fee != null,
       isMine: (result.listing.account.name === opts.accountName),

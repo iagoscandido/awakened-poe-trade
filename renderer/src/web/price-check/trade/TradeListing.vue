@@ -99,6 +99,7 @@ import { useI18nNs } from '@/web/i18n'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import { requestTradeResultList, requestResults, createTradeRequest, PricingResult, SearchResult } from './pathofexile-trade'
 import { getTradeEndpoint } from './common'
+import { tradeSearchPath } from './trade-api-paths'
 import { AppConfig } from '@/web/Config'
 import { PriceCheckWidget } from '@/web/overlay/interfaces'
 import { ItemFilters, FilterOrGroup } from '../filters/interfaces'
@@ -239,9 +240,10 @@ export default defineComponent({
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
 
     function makeTradeLink () {
+      const path = tradeSearchPath(AppConfig().game, props.filters.trade.league, searchResult.value?.id)
       return (searchResult.value)
-        ? `https://${getTradeEndpoint()}/trade/search/${props.filters.trade.league}/${searchResult.value.id}`
-        : `https://${getTradeEndpoint()}/trade/search/${props.filters.trade.league}?q=${JSON.stringify(createTradeRequest(props.filters, props.stats))}`
+        ? `https://${getTradeEndpoint()}/${path}`
+        : `https://${getTradeEndpoint()}/${path}?q=${JSON.stringify(createTradeRequest(props.filters, props.stats))}`
     }
 
     const { t } = useI18nNs('trade_result')

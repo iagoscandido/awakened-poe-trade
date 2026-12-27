@@ -339,7 +339,16 @@
     "you_have": "В наличии",
     "stack": "Стак",
     "legacy_bulk_xchg_msg": "Этот предмет доступен на внутриигровом рынке обмена валют",
-    "market_ratio": "Рыночный курс"
+    "market_ratio": "Рыночный курс",
+    "market_price": "Данные PoE Ninja",
+    "unit_price": "Цена за единицу",
+    "stack_value": "Цена за весь стак",
+    "highest_volume_pair": "Пара с наибольшим объёмом",
+    "approximate_conversions": "Примерный пересчёт",
+    "market_data_loading": "Загрузка сводки рынка...",
+    "market_data_unavailable": "Сводка рынка недоступна",
+    "show_more_listings": "Показать ещё",
+    "show_fewer_listings": "Свернуть"
   },
   "settings": {
     "title": "Настройки - Awakened PoE Trade",
@@ -370,6 +379,9 @@
     "restore_clipboard" :"Восстанавливать буфер обмена",
     "show_overlay_ready" :"Показывать уведомление при открытии PoE",
     "debug_hotkeys": "Запись всех нажатий клавиш",
+    "debug_copy_logs": "Копировать журналы",
+    "debug_copy_success": "Журналы скопированы",
+    "debug_copy_failed": "Не удалось скопировать журналы",
     "use_intl_site": "Использовать английскую версию сайта"
   },
   "price_check": {

@@ -13,17 +13,42 @@ The most up-to-date instructions can always be derived from CI:
 
 [.github/workflows/main.yml](https://github.com/SnosMe/awakened-poe-trade/blob/master/.github/workflows/main.yml)
 
-Here's what that looks like as of 2026-08-01.
+Install dependencies once in each app:
 
 ```shell
 cd renderer
 npm ci
-npm run dev
 
-# In a second shell
 cd main
 npm ci
-npm run dev
+```
+
+On Linux, start the renderer and Electron together from the repository root:
+
+```shell
+node scripts/dev-poe2.mjs
+```
+
+The launcher waits for Vite at `http://127.0.0.1:5173` before starting Electron
+and stops both processes when interrupted. **Path of Exile 2** is the default.
+Selecting a game in General settings updates the matching default window title
+unless a custom title is configured. Restart the launcher after changing the
+title so the overlay attaches to the correct game window. DevTools remain
+closed by default and can be opened from the Electron window menu.
+
+PoE 2 item searches use the official Path of Exile Trade API (`trade2`).
+Currency and unique items use the same search UI and listing results as other
+items; unique searches include the item name and base type.
+
+Run renderer tests with `cd renderer && npm test`.
+
+To run each process separately, use two terminals:
+
+```shell
+cd renderer && npm run dev -- --host 127.0.0.1 --strictPort
+
+# In a second shell
+cd main && npm run dev
 ```
 
 # How to build

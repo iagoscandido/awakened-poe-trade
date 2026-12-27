@@ -227,9 +227,9 @@ function mechanicFromModName (name: string): ModifierMechanic | undefined {
     return ModifierMechanic.Unveiled
   } else if (_$.INCURSION_MODS.includes(name)) {
     return ModifierMechanic.Incursion
-  } else if (_$.ESSENCE_MODS.includes(name)) {
+  } else if (_$.ESSENCE_MODS?.includes(name)) {
     return ModifierMechanic.Essence
-  } else if (_$.INFAMOUS_MODS.includes(name)) {
+  } else if (_$.INFAMOUS_MODS?.includes(name)) {
     return ModifierMechanic.Infamous
   }
   return undefined

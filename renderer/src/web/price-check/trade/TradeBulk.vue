@@ -1,7 +1,47 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto;">
-    <div :class="$style.legacyMessage">
+    <div v-if="!isPoe2" :class="$style.legacyMessage">
       {{ t(':legacy_bulk_xchg_msg') }}
+    </div>
+    <div v-if="marketSummary" :class="$style.marketSummary">
+      <div class="min-w-0">
+        <div class="text-xs text-gray-400">{{ t(':market_price') }} · {{ t(':unit_price') }}</div>
+        <div class="flex items-center font-semibold">
+          <span>≈ {{ formatMarketValue(marketSummary.mainValue) }}</span>
+          <img :src="marketCurrencyIcon(marketSummary.mainCurrency)" alt="" :class="$style.marketCurrencyIcon">
+          <span class="text-sm">{{ marketCurrencyLabel(marketSummary.mainCurrency) }}</span>
+        </div>
+        <div v-if="mainStackValue != null && item.stackSize" class="text-xs text-gray-400">
+          {{ t(':stack_value') }} ×{{ item.stackSize.value }}:
+          ≈ {{ formatMarketValue(mainStackValue) }}
+          {{ marketCurrencyLabel(marketSummary.mainCurrency) }}
+        </div>
+      </div>
+      <div class="flex flex-col items-end">
+        <svg v-if="marketSparkline" viewBox="0 0 64 16" aria-hidden="true" :class="$style.marketSparkline">
+          <polyline :points="marketSparkline" />
+        </svg>
+        <div v-if="highestVolumeCurrency" class="flex items-center text-xs text-gray-400">
+          {{ t(':highest_volume_pair') }}
+          <img :src="marketCurrencyIcon(highestVolumeCurrency)" alt="" :class="$style.marketCurrencyIcon">
+          {{ marketCurrencyLabel(highestVolumeCurrency) }}
+        </div>
+      </div>
+      <div :class="$style.marketConversions">
+        <span class="text-xs text-gray-400">{{ t(':approximate_conversions') }}</span>
+        <span v-for="value in marketSummary.values" v-show="value.currency !== marketSummary.mainCurrency" :key="value.currency" class="flex items-center text-xs">
+          ≈ {{ formatMarketValue(value.value) }}
+          <img :src="marketCurrencyIcon(value.currency)" alt="" :class="$style.marketCurrencyIcon">
+          {{ marketCurrencyLabel(value.currency) }}
+        </span>
+      </div>
+    </div>
+    <div v-else-if="marketSummaryLoading" :class="$style.marketStatus">
+      {{ t(':market_data_loading') }}
+    </div>
+    <div v-else-if="marketSummaryError" :class="$style.marketStatus">
+      <span>{{ t(':market_data_unavailable') }}</span>
+      <button class="btn ml-2" @click="reloadMarketSummary">{{ t('Retry') }}</button>
     </div>
     <!-- @TODO: fix "Matched" text jumping (min-height: 22px) -->
     <div class="mb-2 flex pl-2 justify-between items-baseline" style="min-height: 1.375rem;">
@@ -9,15 +49,25 @@
         <span class="mr-1">{{ t(':matched') }}</span>
         <span v-if="!result" class="text-gray-600">...</span>
         <div v-else class="flex items-center">
+          <button v-if="isPoe2" class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgStable' ? 'transparent' : undefined }"
+            @click="selectedCurr = 'xchgStable'">
+            <img :src="stableCurrencyIcon" :class="$style.currencyIcon">
+            <span>{{ result.xchgStable.listed.value?.total ?? '?' }}</span>
+          </button>
           <button class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgChaos' ? 'transparent' : undefined }"
             @click="selectedCurr = 'xchgChaos'">
             <img src="/images/chaos.png" :class="$style.currencyIcon">
             <span>{{ result.xchgChaos.listed.value?.total ?? '?' }}</span>
           </button>
-          <button class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgStable' ? 'transparent' : undefined }"
+          <button v-if="!isPoe2" class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgStable' ? 'transparent' : undefined }"
             @click="selectedCurr = 'xchgStable'">
-            <img src="/images/divine.png" :class="$style.currencyIcon">
+            <img :src="stableCurrencyIcon" :class="$style.currencyIcon">
             <span>{{ result.xchgStable.listed.value?.total ?? '?' }}</span>
+          </button>
+          <button v-if="isPoe2" class="btn flex items-center mr-1" :style="{ background: selectedCurr !== 'xchgDivine' ? 'transparent' : undefined }"
+            @click="selectedCurr = 'xchgDivine'">
+            <img src="/images/poe2-divine.png" :class="$style.currencyIcon">
+            <span>{{ result.xchgDivine.listed.value?.total ?? '?' }}</span>
           </button>
           <span class="ml-1"><online-filter :filters="filters" api="bulk" /></span>
         </div>
@@ -25,7 +75,7 @@
       <trade-links v-if="result"
         :get-link="makeTradeLink" />
     </div>
-    <div class="layout-column overflow-y-auto overflow-x-hidden">
+    <div class="layout-column overflow-y-auto overflow-x-hidden" style="height: auto; max-height: 45vh;">
       <table class="table-stripped w-full">
         <thead>
           <tr class="text-left">
@@ -33,7 +83,7 @@
               <div class="px-2">{{ t(':price') }}</div>
             </th>
             <th :class="$style.tableHeading">
-              <div class="pl-1 pr-2 flex text-xs" style="line-height: 1.3125rem;"><span class="w-8 inline-block text-right -ml-px mr-px">{{ (selectedCurr === 'xchgChaos') ? 'chaos' : 'div' }}</span><span>{{ '\u2009' }}/{{ '\u2009' }}</span><span class="w-8 inline-block">{{ t(':bulk') }}</span></div>
+              <div class="pl-1 pr-2 flex text-xs" style="line-height: 1.3125rem;"><span class="w-8 inline-block text-right -ml-px mr-px">{{ selectedCurr === 'xchgChaos' ? 'chaos' : (selectedCurr === 'xchgDivine' ? 'div' : (isPoe2 ? 'exalt' : 'div')) }}</span><span>{{ '\u2009' }}/{{ '\u2009' }}</span><span class="w-8 inline-block">{{ t(':bulk') }}</span></div>
             </th>
             <th :class="$style.tableHeading">
               <div class="px-1">{{ t(':stock') }}</div>
@@ -52,7 +102,7 @@
           </tr>
         </thead>
         <tbody style="overflow: scroll;">
-          <template v-for="(result, idx) in selectedResults">
+          <template v-for="(result, idx) in visibleResults">
             <tr v-if="!result" :key="idx">
               <td colspan="100" class="text-transparent">***</td>
             </tr>
@@ -83,6 +133,12 @@
         </tbody>
       </table>
     </div>
+    <button v-if="canExpandListings" class="btn self-center my-1"
+      :aria-expanded="expandedListings"
+      @click="expandedListings = !expandedListings">
+      <template v-if="expandedListings">{{ t(':show_fewer_listings') }}</template>
+      <template v-else>{{ t(':show_more_listings') }} ({{ availableListingCount }})</template>
+    </button>
   </div>
   <ui-error-box class="mb-2" v-else>
     <template #name>{{ t(':error') }}</template>
@@ -111,14 +167,21 @@ import { PriceCheckWidget } from '@/web/overlay/interfaces'
 import { artificialSlowdown } from './artificial-slowdown'
 import OnlineFilter from './OnlineFilter.vue'
 import TradeLinks from './TradeLinks.vue'
+import { Host } from '@/web/background/IPC'
+import { currencyIconForGame, stableCurrencyForGame } from '@/web/currency-assets'
+import { tradeExchangePath } from './trade-api-paths'
+import { sparklinePolyline } from '@/web/background/poe-ninja-exchange'
+import type { MarketCurrency, PoeNinjaMarketSummary } from '@/web/background/poe-ninja-exchange'
 
 const slowdown = artificialSlowdown(900)
 
 function useBulkApi () {
-  type BulkSearchExtended = Record<'xchgChaos' | 'xchgStable', {
+  type BulkSearchExtended = Record<'xchgChaos' | 'xchgStable' | 'xchgDivine', {
     listed: Ref<BulkSearch | null>
     listedLazy: ComputedRef<readonly PricingResult[]>
   }>
+
+  type HaveCurrency = 'divine' | 'exalted' | 'chaos'
 
   let searchId = 0
   const error = shallowRef<string | null>(null)
@@ -132,23 +195,33 @@ function useBulkApi () {
 
       const _searchId = searchId
 
-      // override, because at league start many players set wrong price, and this breaks optimistic search
-      const have = (item.info.refName === 'Chaos Orb')
-        ? ['divine']
-        : (item.info.refName === 'Divine Orb')
-            ? ['chaos']
-            : ['divine', 'chaos']
+      const game = AppConfig().game
+      const stableTag: HaveCurrency = stableCurrencyForGame(game) === 'exalted' ? 'exalted' : 'divine'
+      const have: HaveCurrency[] = (game === 'poe2')
+        ? ['divine', 'exalted', 'chaos']
+        : ['divine', 'chaos']
+      const haveCurrencies = have.filter(tag => {
+        if (tag === 'chaos' && item.info.refName === 'Chaos Orb') return false
+        if (tag === 'divine' && item.info.refName === 'Divine Orb') return false
+        if (tag === 'exalted' && item.info.refName === 'Exalted Orb') return false
+        return true
+      })
 
       const optimisticSearch = await execBulkSearch(
-        item, filters, have, { accountName: AppConfig().accountName })
+        item, filters, haveCurrencies, { accountName: AppConfig().accountName })
       if (_searchId === searchId) {
         result.value = {
-          xchgStable: getResultsByHave(item, filters, optimisticSearch, 'divine'),
-          xchgChaos: getResultsByHave(item, filters, optimisticSearch, 'chaos')
+          xchgStable: getResultsByHave(item, filters, optimisticSearch, stableTag),
+          xchgChaos: getResultsByHave(item, filters, optimisticSearch, 'chaos'),
+          xchgDivine: getResultsByHave(item, filters, optimisticSearch, 'divine')
         }
       }
     } catch (err) {
-      error.value = (err as Error).message
+      const message = (err instanceof Error) ? err.message : String(err)
+      if (AppConfig().game === 'poe2') {
+        Host.log('error', `[Trade] PoE 2 exchange search failed ${message}`)
+      }
+      error.value = message
     }
   }
 
@@ -156,7 +229,7 @@ function useBulkApi () {
     item: ParsedItem,
     filters: ItemFilters,
     preloaded: Array<BulkSearch | null>,
-    have: 'divine' | 'chaos'
+    have: HaveCurrency
   ) {
     const _result = shallowRef(
       preloaded.some(res => res?.haveTag === have)
@@ -174,11 +247,16 @@ function useBulkApi () {
               item, filters, [have], { accountName: AppConfig().accountName }))[0]!
             )
             items.value = _result.value.listed
-            const otherHave = (have === 'divine')
-              ? result.value!.xchgChaos.listed.value!
-              : result.value!.xchgStable.listed.value!
-            // fix best guess we did while making optimistic search
-            otherHave.total -= _result.value.total
+            const otherHaves = new Set([
+              result.value?.xchgStable.listed.value,
+              result.value?.xchgChaos.listed.value,
+              result.value?.xchgDivine.listed.value
+            ].filter((value): value is BulkSearch => value != null))
+            for (const otherHave of otherHaves) {
+              if (otherHave.haveTag !== have) {
+                otherHave.total -= _result.value.total
+              }
+            }
           } catch (err) {
             error.value = (err as Error).message
           }
@@ -213,14 +291,14 @@ function mergeWithMarketRatio (results: readonly PricingResult[], marketRatio: M
 }
 
 function useMarketRatioFinder () {
-  type MarketRatioMap = Record<'xchgChaos' | 'xchgStable', MarketRatio | undefined>
+  type MarketRatioMap = Record<'xchgChaos' | 'xchgStable' | 'xchgDivine', MarketRatio | undefined>
 
   const { selected: defaultLeague } = useLeagues()
   const { findPriceByQuery, xchgRate } = usePoeninja()
-  const marketRatio = shallowRef<MarketRatioMap>({ xchgChaos: undefined, xchgStable: undefined })
+  const marketRatio = shallowRef<MarketRatioMap>({ xchgChaos: undefined, xchgStable: undefined, xchgDivine: undefined })
 
   function find (item: ParsedItem, filters: ItemFilters): void {
-    marketRatio.value = { xchgChaos: undefined, xchgStable: undefined }
+    marketRatio.value = { xchgChaos: undefined, xchgStable: undefined, xchgDivine: undefined }
 
     if (filters.trade.league !== defaultLeague.value?.id) return
 
@@ -256,7 +334,7 @@ function useMarketRatioFinder () {
       xchgStable = { id: 'market-ratio', marketRatio: true, exchangeAmount: price, itemAmount: items }
     }
 
-    marketRatio.value = { xchgChaos, xchgStable }
+    marketRatio.value = { xchgChaos, xchgStable, xchgDivine: undefined }
   }
 
   return { marketRatio: readonly(marketRatio), find }
@@ -279,10 +357,21 @@ export default defineComponent({
     const widget = computed(() => AppConfig<PriceCheckWidget>('price-check')!)
     const { error, result, search } = useBulkApi()
     const { marketRatio, find: findMarketRatio } = useMarketRatioFinder()
+    const { loadMarketSummary } = usePoeninja()
+    const marketSummary = shallowRef<PoeNinjaMarketSummary | undefined>()
+    const marketSummaryLoading = shallowRef(false)
+    const marketSummaryError = shallowRef(false)
+    const expandedListings = shallowRef(false)
+    let marketSummarySearchId = 0
 
     const showBrowser = inject<(url: string) => void>('builtin-browser')!
 
-    const selectedCurr = shallowRef<'xchgChaos' | 'xchgStable'>('xchgChaos')
+    const selectedCurr = shallowRef<'xchgChaos' | 'xchgStable' | 'xchgDivine'>('xchgChaos')
+    const isPoe2 = computed(() => AppConfig().game === 'poe2')
+    const stableCurrencyIcon = computed(() => currencyIconForGame(
+      AppConfig().game,
+      stableCurrencyForGame(AppConfig().game)
+    ))
 
     watch(() => props.item, (item) => {
       slowdown.reset(item)
@@ -301,23 +390,86 @@ export default defineComponent({
       return arr
     })
 
+    const availableListingCount = computed(() =>
+      selectedResults.value.filter(result => result != null && !('marketRatio' in result)).length)
+    const canExpandListings = computed(() => availableListingCount.value > 5)
+    const visibleResults = computed(() => {
+      if (!slowdown.isReady.value || !result.value) {
+        return selectedResults.value.slice(0, 5)
+      }
+
+      const rows = selectedResults.value.filter((row): row is PricingResult | MarketRatio =>
+        row != null)
+      if (expandedListings.value) return rows
+
+      const firstFiveListings = new Set(
+        rows.filter(row => !('marketRatio' in row)).slice(0, 5)
+      )
+      return rows.filter(row => 'marketRatio' in row || firstFiveListings.has(row))
+    })
+    const marketSparkline = computed(() =>
+      marketSummary.value ? sparklinePolyline(marketSummary.value.sparkline) : '')
+    const highestVolumeCurrency = computed(() => marketSummary.value?.highestVolumeCurrency)
+    const mainStackValue = computed(() => {
+      const summary = marketSummary.value
+      return summary?.stackValues?.find(value => value.currency === summary.mainCurrency)?.value
+    })
+
+    async function reloadMarketSummary () {
+      const searchId = ++marketSummarySearchId
+      marketSummary.value = undefined
+      marketSummaryError.value = false
+      marketSummaryLoading.value = true
+      try {
+        const summary = await loadMarketSummary(props.item, props.filters.trade.league)
+        if (searchId === marketSummarySearchId) marketSummary.value = summary
+      } catch (err) {
+        if (searchId === marketSummarySearchId) {
+          marketSummaryError.value = true
+          const message = (err instanceof Error) ? err.message : String(err)
+          Host.log('error', `[Trade] PoE Ninja market summary failed ${message}`)
+        }
+      } finally {
+        if (searchId === marketSummarySearchId) marketSummaryLoading.value = false
+      }
+    }
+
+    watch(
+      [() => props.item, () => props.filters.trade.league],
+      () => {
+        expandedListings.value = false
+        reloadMarketSummary()
+      },
+      { immediate: true }
+    )
+
     watch(result, () => {
+      const totals: Array<{ key: typeof selectedCurr.value, total: number }> = []
       const stableTotal = result.value?.xchgStable.listed.value?.total
       const chaosTotal = result.value?.xchgChaos.listed.value?.total
-      if (stableTotal == null) {
-        selectedCurr.value = 'xchgChaos'
-      } else if (chaosTotal == null) {
-        selectedCurr.value = 'xchgStable'
-      } else {
-        selectedCurr.value = (stableTotal > chaosTotal) ? 'xchgStable' : 'xchgChaos'
-      }
+      const divineTotal = result.value?.xchgDivine.listed.value?.total
+      if (stableTotal != null) totals.push({ key: 'xchgStable', total: stableTotal })
+      if (chaosTotal != null) totals.push({ key: 'xchgChaos', total: chaosTotal })
+      if (isPoe2.value && divineTotal != null) totals.push({ key: 'xchgDivine', total: divineTotal })
+      selectedCurr.value = totals.reduce(
+        (best, curr) => (curr.total > best.total ? curr : best),
+        { key: 'xchgChaos', total: -1 }
+      ).key
     })
 
     function makeTradeLink (_have?: string[]) {
-      const have = _have ?? ((selectedCurr.value === 'xchgStable') ? ['divine'] : ['chaos'])
+      const stableTag = stableCurrencyForGame(AppConfig().game) === 'exalted' ? 'exalted' : 'divine'
+      const have = _have ?? [
+        selectedCurr.value === 'xchgChaos'
+          ? 'chaos'
+          : selectedCurr.value === 'xchgDivine'
+            ? 'divine'
+            : stableTag
+      ]
       const httpPostBody = createTradeRequest(props.filters, props.item, have)
       const httpGetQuery = { exchange: httpPostBody.query }
-      return `https://${getTradeEndpoint()}/trade/exchange/${props.filters.trade.league}?q=${JSON.stringify(httpGetQuery)}`
+      const path = tradeExchangePath(AppConfig().game, props.filters.trade.league)
+      return `https://${getTradeEndpoint()}/${path}?q=${JSON.stringify(httpGetQuery)}`
     }
 
     const { t } = useI18nNs('trade_result')
@@ -328,6 +480,31 @@ export default defineComponent({
       result,
       selectedResults,
       selectedCurr,
+      isPoe2,
+      stableCurrencyIcon,
+      marketSummary,
+      marketSummaryLoading,
+      marketSummaryError,
+      marketSparkline,
+      highestVolumeCurrency,
+      mainStackValue,
+      expandedListings,
+      availableListingCount,
+      canExpandListings,
+      visibleResults,
+      reloadMarketSummary,
+      formatMarketValue: (value: number) => value.toLocaleString(undefined, {
+        maximumSignificantDigits: 4
+      }),
+      marketCurrencyIcon: (currency: MarketCurrency) => currencyIconForGame(
+        AppConfig().game,
+        currency === 'divine' ? 'div' : currency
+      ),
+      marketCurrencyLabel: (currency: MarketCurrency) => ({
+        exalted: 'ex',
+        chaos: 'c',
+        divine: 'div'
+      })[currency],
       execSearch: () => {
         search(props.item, props.filters)
         findMarketRatio(props.item, props.filters)
@@ -378,6 +555,39 @@ export default defineComponent({
   @apply border border-gray-600 bg-gray-700;
   text-wrap-style: balance;
   text-align: center;
+}
+
+.marketSummary {
+  @apply flex items-center justify-between gap-3 rounded border border-gray-700 bg-gray-900 px-3 py-2 mb-2;
+  min-height: 3.75rem;
+}
+
+.marketConversions {
+  @apply flex flex-col items-end gap-0.5 border-l border-gray-700 pl-3;
+  min-width: 6rem;
+}
+
+.marketCurrencyIcon {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0 0.125rem;
+}
+
+.marketSparkline {
+  width: 4rem;
+  height: 1rem;
+  margin-bottom: 0.25rem;
+
+  polyline {
+    fill: none;
+    stroke: theme('colors.orange.400');
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.marketStatus {
+  @apply flex items-center justify-between rounded border border-gray-700 bg-gray-900 px-3 py-2 mb-2 text-xs text-gray-400;
 }
 
 .marketRatioRow {

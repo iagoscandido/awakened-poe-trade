@@ -72,6 +72,7 @@ import { AppConfig } from '@/web/Config'
 import { FilterPreset } from './filters/interfaces'
 import { PriceCheckWidget } from '../overlay/interfaces'
 import { useLeagues } from '@/web/background/Leagues'
+import { tradeSearchPath } from './trade/trade-api-paths'
 
 let _showSupportLinksCounter = 0
 
@@ -128,6 +129,9 @@ export default defineComponent({
           item.info.refName === prevItem.info.refName
         ) ? prevCurrency : widget.value.defaultCurrency
       })
+      if (AppConfig().game === 'poe2') {
+        itemFilters.value.trade.currency = null
+      }
 
       if ((!props.advancedCheck && !widget.value.smartInitialSearch) ||
           (props.advancedCheck && !widget.value.lockedInitialSearch)) {
@@ -256,7 +260,8 @@ export default defineComponent({
         presets.value.active = id
       },
       makeTradeLink () {
-        return `https://${getTradeEndpoint()}/trade/search/${itemFilters.value.trade.league}?q=${JSON.stringify(createTradeRequest(itemFilters.value, itemStats.value))}`
+        const path = tradeSearchPath(AppConfig().game, itemFilters.value.trade.league)
+        return `https://${getTradeEndpoint()}/${path}?q=${JSON.stringify(createTradeRequest(itemFilters.value, itemStats.value))}`
       },
       resetTradeResults () {
         doSearch.value = false

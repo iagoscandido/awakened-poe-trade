@@ -81,6 +81,11 @@ export async function startServer (
 ): Promise<number> {
   const configStore = new ConfigStore(eventPipe)
 
+  onEventAnyClient('CLIENT->MAIN::debug-log', ({ level, message }) => {
+    const text = `[Renderer] ${message.slice(0, 2000)}`
+    logger.write(`${level} ${text}`)
+  })
+
   websocketServer.on('connection', (socket) => {
     lastActiveClient = socket
     socket.on('message', (bytes) => {

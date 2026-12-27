@@ -67,7 +67,6 @@ export class OverlayWindow {
 
     if (process.env.VITE_DEV_SERVER_URL) {
       this.window.loadURL(url)
-      this.window.webContents.openDevTools({ mode: 'detach', activate: false })
     } else {
       this.window.loadURL(url)
     }
@@ -77,6 +76,7 @@ export class OverlayWindow {
     if (!this.isInteractable) {
       this.isInteractable = true
       OverlayController.activateOverlay()
+      this.logger.write('info [Overlay] Interactive overlay activated')
       this.poeWindow.isActive = false
     }
   }
@@ -85,6 +85,7 @@ export class OverlayWindow {
     if (this.isInteractable) {
       this.isInteractable = false
       OverlayController.focusTarget()
+      this.logger.write('info [Overlay] Interactive overlay deactivated')
       this.poeWindow.isActive = true
     }
   }
@@ -148,6 +149,7 @@ export class OverlayWindow {
         'You need to restart Awakened PoE Trade with administrator rights.'
       )
     } else {
+      this.logger.write('info [Overlay] Attached to the game window')
       this.server.sendEventTo('broadcast', {
         name: 'MAIN->OVERLAY::overlay-attached',
         payload: undefined

@@ -37,6 +37,15 @@ class HostTransport {
     this.socket.send(JSON.stringify(event))
   }
 
+  log (level: 'info' | 'warn' | 'error', message: string) {
+    if (!this.isElectron) return
+
+    this.sendEvent({
+      name: 'CLIENT->MAIN::debug-log',
+      payload: { level, message }
+    })
+  }
+
   onEvent<Name extends IpcEvent['name']> (
     name: Name,
     cb: (payload: IpcEventPayload<Name>) => void

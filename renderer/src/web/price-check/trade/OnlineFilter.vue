@@ -23,6 +23,7 @@ import UiPopover from '@/web/ui/Popover.vue'
 import OnlineFilterCore from './OnlineFilterCore.vue'
 import type { ItemFilters } from '../filters/interfaces'
 import { useLeagues } from '@/web/background/Leagues'
+import { AppConfig } from '@/web/Config'
 
 export default defineComponent({
   components: { UiRadio, UiToggle, UiPopover, OnlineFilterCore },
@@ -47,7 +48,7 @@ export default defineComponent({
         (props.filters.trade.listed &&
           ['1day', '3days', '1week'].includes(props.filters.trade.listed)) ||
         (props.filters.trade.currency &&
-          props.filters.trade.currency !== 'chaos_divine')
+          props.filters.trade.currency !== (AppConfig().game === 'poe2' ? 'exalted_divine' : 'chaos_divine'))
       ),
       popoverLabelId: () => {
         if (props.filters.trade.offline) {

@@ -138,7 +138,7 @@ export interface TranslationDict {
   RARITY_CURRENCY: string
   RARITY_DIVCARD: string
   RARITY_QUEST: string
-  MAP_TIER: RegExp
+  MAP_TIER: RegExp | string
   MAP_ITEM_QUANTITY: string
   MAP_ATLAS_DROPS: string
   MAP_ITEM_RARITY: string
@@ -258,13 +258,13 @@ export interface TranslationDict {
   DELVE_MODS: string[]
   VEILED_MODS: string[]
   INCURSION_MODS: string[]
-  ESSENCE_MODS: string[]
-  INFAMOUS_MODS: string[]
+  ESSENCE_MODS?: string[]
+  INFAMOUS_MODS?: string[]
   FOIL_UNIQUE: string
   UNMODIFIABLE: string
-  FOULBORN_NAME: RegExp
+  FOULBORN_NAME?: RegExp
   FOULBORN_MODIFIER: string
-  VESTIGIAL_NAME: RegExp
+  VESTIGIAL_NAME?: RegExp
   VESTIGIAL_IMPLICIT: string
   MAP_AREA: string
   CHART_SULPHUR: string

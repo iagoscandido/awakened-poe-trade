@@ -1,6 +1,16 @@
 <template>
   <div class="max-w-md p-2">
     <div class="mb-2">
+      <div class="flex-1 mb-1">{{ t('game') }}</div>
+      <div class="flex gap-x-4">
+        <ui-radio v-model="game" value="poe1">Path of Exile</ui-radio>
+        <ui-radio v-model="game" value="poe2">Path of Exile 2</ui-radio>
+      </div>
+      <div v-if="game === 'poe2'" class="mt-1 text-gray-500">
+        {{ t(':poe2_support_in_progress') }}
+      </div>
+    </div>
+    <div class="mb-2">
       <div class="flex-1 mb-1">{{ t(':language') }}</div>
       <select v-model="language" class="p-1 rounded bg-gray-700 w-24">
         <option value="en">English</option>
@@ -71,9 +81,23 @@ export default defineComponent({
   props: configProp(),
   setup (props) {
     const { t } = useI18nNs('settings')
+    const game = computed<typeof props.config.game>({
+      get () { return props.config.game },
+      set (value) {
+        const defaultWindowTitles = {
+          poe1: 'Path of Exile',
+          poe2: 'Path of Exile 2'
+        }
+        if (props.config.windowTitle === defaultWindowTitles[props.config.game]) {
+          props.config.windowTitle = defaultWindowTitles[value]
+        }
+        props.config.game = value
+      }
+    })
 
     return {
       t,
+      game,
       fontSize: configModelValue(() => props.config, 'fontSize'),
       overlayBackgroundClose: configModelValue(() => props.config, 'overlayBackgroundClose'),
       overlayBackground: configModelValue(() => props.config, 'overlayBackground'),

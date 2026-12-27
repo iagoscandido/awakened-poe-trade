@@ -1,4 +1,4 @@
-import { computed, shallowRef, readonly } from 'vue'
+import { computed, shallowRef, readonly, watch } from 'vue'
 import { createGlobalState } from '@vueuse/core'
 import { AppConfig, poeWebApi } from '@/web/Config'
 import { Host } from './IPC'
@@ -22,6 +22,8 @@ export const useLeagues = createGlobalState(() => {
   const isLoading = shallowRef(false)
   const error = shallowRef<string | null>(null)
   const tradeLeagues = shallowRef<League[]>([])
+  let loadId = 0
+  let stopWatchingGame: (() => void) | undefined
 
   const selectedId = computed<string | undefined>({
     get () {
@@ -46,26 +48,51 @@ export const useLeagues = createGlobalState(() => {
   })
 
   async function load () {
+    if (!stopWatchingGame) {
+      stopWatchingGame = watch(() => AppConfig().game, () => {
+        tradeLeagues.value = []
+        load()
+      })
+    }
+
+    const currentLoadId = ++loadId
+    const game = AppConfig().game
     isLoading.value = true
     error.value = null
 
     try {
-      const response = await Host.proxy(`${poeWebApi()}/api/leagues?type=main&realm=pc`)
+      const response = (game === 'poe2')
+        ? await Host.proxy('poe.ninja/poe2/api/economy/leagues')
+        : await Host.proxy(`${poeWebApi()}/api/leagues?type=main&realm=pc`)
       if (!response.ok) throw new Error(JSON.stringify(Object.fromEntries(response.headers)))
-      const leagues: ApiLeague[] = await response.json()
 
+      let leagues: League[]
+      if (game === 'poe2') {
+        const responseLeagues: Array<{ id: string, name: string }> = await response.json()
+        leagues = responseLeagues.map(league => ({
+          id: league.id,
+          isPopular: true
+        }))
+      } else {
+        const responseLeagues: ApiLeague[] = await response.json()
+        leagues = responseLeagues
+          .filter(league =>
+            !PERMANENT_HC.includes(league.id) &&
+            !league.rules.some(rule => rule.id === 'NoParties' ||
+              (rule.id === 'HardMode' && !league.event)))
+          .map(league => {
+            return { id: league.id, isPopular: true }
+          })
+      }
+
+      if (currentLoadId !== loadId || game !== AppConfig().game) return
       tradeLeagues.value = leagues
-        .filter(league =>
-          !PERMANENT_HC.includes(league.id) &&
-          !league.rules.some(rule => rule.id === 'NoParties' ||
-            (rule.id === 'HardMode' && !league.event)))
-        .map(league => {
-          return { id: league.id, isPopular: true }
-        })
 
       const leagueIsAlive = tradeLeagues.value.some(league => league.id === selectedId.value)
-      if (!leagueIsAlive && !isPrivateLeague(selectedId.value ?? '')) {
-        if (tradeLeagues.value.length > 1) {
+      if (!leagueIsAlive && (game === 'poe2' || !isPrivateLeague(selectedId.value ?? ''))) {
+        if (game === 'poe2') {
+          selectedId.value = tradeLeagues.value[0]?.id
+        } else if (tradeLeagues.value.length > 1) {
           const TMP_CHALLENGE = 1
           selectedId.value = tradeLeagues.value[TMP_CHALLENGE].id
         } else {
@@ -74,9 +101,13 @@ export const useLeagues = createGlobalState(() => {
         }
       }
     } catch (e) {
-      error.value = (e as Error).message
+      if (currentLoadId === loadId) {
+        error.value = (e as Error).message
+      }
     } finally {
-      isLoading.value = false
+      if (currentLoadId === loadId) {
+        isLoading.value = false
+      }
     }
   }
 
